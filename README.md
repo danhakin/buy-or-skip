@@ -1,31 +1,42 @@
 # Buy or Skip
 
-**Name a product. Get a decision screen, not a chat reply.**
+**The AI that tries to talk you out of buying. With receipts.**
 
-Buy or Skip turns "should I buy this?" into one interactive screen built from live data:
-what real owners say on Reddit, the best YouTube reviews, and current prices, with a clear
-**BUY / WAIT / SKIP** verdict and a score you can re-weight by what matters to you.
-You tap to compare, find cheaper options or check if it's worth waiting, instead of typing.
+Name a product you're about to buy. Buy or Skip pulls what real owners say on Reddit, the top YouTube
+reviews and live prices through [Monid](https://monid.ai), shows every call as it lands, and answers
+with one decision screen: a **BUY / WAIT / SKIP** verdict and a score, the case against with verbatim owner
+quotes, where to buy, and alternatives. Think it's wrong? **Argue back.** Each pushback is a new screen
+where the verdict moves, or doesn't: restating the price is "already priced in", new facts about how
+you'll use it can flip it to BUY.
 
-Built for the [OpenUI Buildathon "Burn The Chat"](https://www.burnthechat.com) (Application track).
+Built for the [OpenUI Buildathon "Burn The Chat"](https://www.burnthechat.com) (Application track + Best Use of Monid).
+Live: https://buy-or-skip-hazel.vercel.app
 
 ## How it works
 
-- **OpenUI** renders every answer as a streamed screen (verdict hero, sentiment stats, owner quotes,
-  embedded YouTube reviews, price table, alternatives, a fit-check control and follow-up buttons).
-- **Monid** gives the agent one key for live data: it discovers the right Reddit, YouTube,
-  Google Shopping and Amazon endpoints at runtime (`/v1/discover/endpoints`, `/v1/inspect`) and runs
-  them (`/v1/run`), in parallel.
-- **OpenUI Gateway** serves the model and checks the OpenUI Lang stream against the component library.
+- **Monid, live and visible.** One `research_product` tool runs six Monid calls in parallel
+  (`crawl4ai /reddit/search` → `/reddit/post-comments` for the two busiest on-topic threads,
+  `crawl4ai /youtube/search`, `serpapi /bing/shopping`, `serpapi /amazon/search`) for about $0.03 a
+  product. It streams a trace of each call (endpoint, results, time, cost) that the app renders above the
+  answer. Follow-ups can use `monid_discover` / `monid_run` to reach any other Monid endpoint.
+- **OpenUI renders every answer as a screen.** The model writes OpenUI Lang: a verdict hero whose score
+  re-weights live when you tap what matters to you, stat cards, owner quotes, YouTube embeds, a price table,
+  alternatives, and an "Argue with me" card. Argument rounds are their own screens (old score struck through,
+  new verdict, the quotes that decided it, confetti if you win).
+- **Honest by construction.** Quotes must be word-for-word from fetched comments; prices, ratings and
+  video ids come only from tool results; reused (cached) calls are labelled and cost nothing new.
+- **Demo-safe.** Results for six hero products are snapshotted (`scripts/snapshot.ts`) and replayed,
+  clearly labelled, only if live sources come back empty.
 
 ```
-user ─▶ Next.js /api/chat ─▶ OpenUI Gateway (LLM, streams OpenUI Lang)
+user ─▶ Next.js /api/chat ─▶ OpenUI Gateway (free Gemini, streams OpenUI Lang)
                 │                      ▲
-                └── tools ─▶ Monid ────┘  Reddit · YouTube · Google Shopping · Amazon
+                └── research_product ─▶ Monid ─▶ Reddit · YouTube · Bing Shopping · Amazon
+                         └─ live trace ─▶ custom ToolCallTimeline (src/components/monid-trace.tsx)
 ```
 
-Key files: `src/lib/library.ts` (screen rules), `src/lib/tools.ts` (agent tools),
-`src/lib/monid.ts` (Monid client with polling and caching).
+Key files: `src/lib/library.ts` (screen and argument rules), `src/lib/research.ts` (parallel Monid
+research), `src/lib/monid.ts` (Monid client), `src/components/monid-trace.tsx` (live receipts).
 
 ## Run it
 
