@@ -204,3 +204,9 @@ strong {
     display: none;
   }
 }
+
+.tagline {
+  font-size: 13px;
+  color: var(--openui-text-neutral-secondary);
+  padding-left: 4px;
+}

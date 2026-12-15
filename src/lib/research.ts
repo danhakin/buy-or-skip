@@ -16,6 +16,7 @@ export interface SourceLog {
   items: number;
   ms: number;
   cached: boolean;
+  fetchedAt: number;
   costUsd: number | null;
   error?: string;
 }
@@ -44,6 +45,7 @@ async function logged<T>(
     items: 0,
     ms: 0,
     cached: false,
+    fetchedAt: started,
     costUsd: null,
   };
   log.push(entry);
@@ -53,6 +55,7 @@ async function logged<T>(
     entry.costUsd = result.cost;
     entry.ms = result.ms;
     entry.cached = result.fetchedAt < started;
+    entry.fetchedAt = result.fetchedAt;
     if (result.status !== "COMPLETED" || !result.output) {
       const http = (result.providerResponse as { httpStatus?: number } | undefined)?.httpStatus;
       throw new Error(`run ${String(result.status ?? "unknown").toLowerCase()}${http ? ` (provider HTTP ${http})` : ""}`);
@@ -75,6 +78,14 @@ async function logged<T>(
 const clip = (v: unknown, n: number) => {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
+};
+/** Cut long text at a sentence end so quotes never stop mid-sentence. */
+const clipSentences = (v: unknown, n: number) => {
+  const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return end > n * 0.4 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(" ")) + "…";
 };
 const rows = (o: Json, key = "rows") => (Array.isArray(o[key]) ? (o[key] as Json[]) : []);
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -167,7 +178,7 @@ export async function researchProduct(
             rows(o)
               .filter((c) => typeof c.text === "string" && (c.text as string).length > 25)
               .map((c) => ({
-                text: clip(c.text, 280),
+                text: clipSentences(c.text, 360),
                 score: num(c.score) ?? 0,
                 subreddit: post.subreddit,
                 thread: post.title,
@@ -264,6 +275,8 @@ export async function researchProduct(
     .sort((a, b) => (a.price ?? 0) - (b.price ?? 0));
   const productImage = amazon.find((a) => a.image)?.image || prices.find((p) => p.image)?.image || null;
   const totalCost = log.reduce((sum, l) => sum + (l.costUsd ?? 0), 0);
+  const newCost = log.reduce((sum, l) => sum + (l.cached ? 0 : (l.costUsd ?? 0)), 0);
+  const oldest = Math.min(...log.map((l) => l.fetchedAt));
 
   return {
     product,
@@ -277,7 +290,10 @@ export async function researchProduct(
       // Wall time of the parallel fetch (the slowest chain), as first fetched when served from cache.
       totalSeconds: Math.round(Math.max(Date.now() - t0, ...log.filter((l) => l.cached).map((l) => l.ms)) / 100) / 10,
       fromCache: log.length > 0 && log.every((l) => l.cached),
+      // What the calls cost when they ran, and what this request added (reused results are free).
       totalCostUsd: Math.round(totalCost * 10000) / 10000,
+      newCostUsd: Math.round(newCost * 10000) / 10000,
+      ...(log.some((l) => l.cached) ? { reusedFromMinutesAgo: Math.round((Date.now() - oldest) / 60000) } : {}),
     },
   };
 }

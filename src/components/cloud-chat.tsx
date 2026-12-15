@@ -2,14 +2,13 @@
 
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { MonidAwareTimeline } from "@/components/monid-trace";
-import { usePersistedModel } from "@/hooks/use-persisted-model";
-import { MODEL_OPTIONS } from "@/lib/models";
+import { DEFAULT_MODEL } from "@/lib/models";
 import { BRAND_LOGO, PROMPT_TEMPLATES, STARTERS } from "@/lib/starters";
 import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
+import { useEffect } from "react";
 import {
   AgentInterface,
   fetchLLM,
-  ModelSwitcher,
   useOpenuiCloudStorage,
   useThemeModePreference,
   vercelAIAdapter,
@@ -20,14 +19,14 @@ export default function CloudChat() {
   // Follows the system theme until the footer toggle is first used, then
   // remembers the choice.
   const { setPreference, mode } = useThemeModePreference();
-  const [selectedModel, setSelectedModel] = usePersistedModel();
+  useWelcomePlaceholder("What are you about to buy?");
   // The route returns the AI SDK's native UIMessage stream, so the browser
   // decodes it with the SDK's own adapter and message format.
   const llm = fetchLLM({
     url: "/api/chat",
     streamAdapter: vercelAIAdapter(),
     messageFormat: vercelAIMessageFormat,
-    body: { model: selectedModel },
+    body: { model: DEFAULT_MODEL },
   });
 
   const storage = useOpenuiCloudStorage({
@@ -51,31 +50,16 @@ export default function CloudChat() {
         <AgentInterface.SidebarFooter>
           <AgentInterface.ThemeModeToggle mode={mode} onModeChange={setPreference} />
         </AgentInterface.SidebarFooter>
-        <AgentInterface.MobileHeader
-          agentName=""
-          logo={
-            <ModelSwitcher
-              models={MODEL_OPTIONS}
-              value={selectedModel}
-              onValueChange={setSelectedModel}
-            />
-          }
-        />
+        <AgentInterface.MobileHeader agentName="Buy or Skip" />
         <AgentInterface.ThreadHeader
           showChatTitle={false}
-          start={
-            <ModelSwitcher
-              models={MODEL_OPTIONS}
-              value={selectedModel}
-              onValueChange={setSelectedModel}
-            />
-          }
+          start={<span className="tagline">The AI that tries to talk you out of buying</span>}
         />
-        <AgentInterface.Composer placeholder="Name a product, or compare two…" />
+        <AgentInterface.Composer placeholder="Argue back, or name another product…" />
         <AgentInterface.Welcome
           image={{ url: BRAND_LOGO }}
-          title="Buy or Skip?"
-          description="Name a product. Get a verdict screen from real Reddit owners, YouTube reviews and live prices, fetched through Monid."
+          title="About to buy something?"
+          description="I'll try to talk you out of it, with receipts: real Reddit owners, YouTube reviews and live prices, fetched through Monid. Argue back and win."
           promptTemplates={PROMPT_TEMPLATES}
           startersTabLabel="Try one"
           starterVariant="card"
@@ -84,4 +68,18 @@ export default function CloudChat() {
       </AgentInterface>
     </ThemeProvider>
   );
+}
+
+/** The welcome composer has no placeholder prop, so set it on the rendered textarea. */
+function useWelcomePlaceholder(text: string) {
+  useEffect(() => {
+    const apply = () =>
+      document.querySelectorAll<HTMLTextAreaElement>('textarea[placeholder="Ask anything..."]').forEach((el) => {
+        el.placeholder = text;
+      });
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [text]);
 }

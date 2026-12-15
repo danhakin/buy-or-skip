@@ -20,6 +20,8 @@ import { appTools } from "@/lib/tools";
 const { promptOptions, ...library } = librarySpec;
 
 export const runtime = "nodejs";
+// Research (~10-15s) plus a streamed screen (~20-30s); leave headroom on serverless hosts.
+export const maxDuration = 120;
 
 const apiKey = requiredEnv("THESYS_API_KEY");
 const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1", apiKey });

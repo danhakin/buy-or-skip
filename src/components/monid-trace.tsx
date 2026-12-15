@@ -20,7 +20,7 @@ interface TraceResult {
   done?: boolean;
   replayedFrom?: string;
   error?: string;
-  monid?: { calls?: TraceCall[]; totalSeconds?: number; totalCostUsd?: number };
+  monid?: { calls?: TraceCall[]; totalSeconds?: number; totalCostUsd?: number; newCostUsd?: number; fromCache?: boolean };
 }
 
 // The calls research_product always starts with, shown as queued before the first update lands.
@@ -56,7 +56,8 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
   const product = result?.product ?? input?.product ?? "product";
   const calls = result?.monid?.calls?.length ? result.monid.calls : PLANNED;
   const running = !result?.done && !result?.error && activity.status !== "error";
-  const total = calls.reduce((sum, c) => sum + (c.costUsd ?? 0), 0);
+  const total = calls.reduce((sum, c) => sum + (c.cached ? 0 : (c.costUsd ?? 0)), 0);
+  const reused = calls.filter((c) => c.cached).length;
   const finished = calls.filter((c) => c.status !== "running").length;
 
   return (
@@ -71,7 +72,8 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
         <span className="monid-trace__meta">
           {finished}/{calls.length} calls
           {result?.monid?.totalSeconds ? ` · ${result.monid.totalSeconds}s` : ""}
-          {total > 0 ? ` · ${money(total)}` : ""}
+          {total > 0 ? ` · ${money(total)}${running ? " so far" : ""}` : ""}
+          {reused > 0 && !running ? ` · ${reused === calls.length ? "all" : reused} reused, no new cost` : ""}
         </span>
       </div>
       <ul className="monid-trace__rows">
@@ -84,7 +86,7 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
               {call.status === "running" && <Loader2 size={13} className="monid-trace__spin" />}
               {call.status === "done" && (
                 <>
-                  <Check size={13} /> {call.items} results · {call.seconds}s{call.cached ? " · cached" : ""}
+                  <Check size={13} /> {call.items} results · {call.cached ? "reused" : `${call.seconds}s`}
                 </>
               )}
               {call.status === "failed" && (
