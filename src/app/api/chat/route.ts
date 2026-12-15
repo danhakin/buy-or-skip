@@ -49,7 +49,8 @@ export async function POST(req: Request) {
     return Response.json({ error: { message: "Thread not found" } }, { status: 404 });
   }
 
-  const model = resolveRequestedModel(requestedModel);
+  // CHAT_MODEL pins the model server-side (the UI no longer offers a picker).
+  const model = process.env.CHAT_MODEL || resolveRequestedModel(requestedModel);
   if (!model) {
     return badRequest("model is not available in this agent");
   }

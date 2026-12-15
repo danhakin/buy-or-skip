@@ -2,6 +2,7 @@
 
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { MonidAwareTimeline } from "@/components/monid-trace";
+import { ScreenHeader } from "@/components/screen-header";
 import { DEFAULT_MODEL } from "@/lib/models";
 import { BRAND_LOGO, PROMPT_TEMPLATES, STARTERS } from "@/lib/starters";
 import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
@@ -41,7 +42,7 @@ export default function CloudChat() {
         storage={storage}
         llm={llm}
         componentLibrary={library}
-        components={{ ToolCallTimeline: MonidAwareTimeline }}
+        components={{ ToolCallTimeline: MonidAwareTimeline, UserMessage: ScreenHeader }}
         logoUrl={BRAND_LOGO}
         theme={{ mode }}
         starters={STARTERS}
@@ -55,11 +56,11 @@ export default function CloudChat() {
           showChatTitle={false}
           start={<span className="tagline">The AI that tries to talk you out of buying</span>}
         />
-        <AgentInterface.Composer placeholder="Argue back, or name another product…" />
+        <AgentInterface.Composer placeholder="Name a product, or argue back…" />
         <AgentInterface.Welcome
           image={{ url: BRAND_LOGO }}
           title="About to buy something?"
-          description="I'll try to talk you out of it, with receipts: real Reddit owners, YouTube reviews and live prices, fetched through Monid. Argue back and win."
+          description="I'll try to talk you out of it, with receipts from real owners and live prices via Monid. Argue back and win."
           promptTemplates={PROMPT_TEMPLATES}
           startersTabLabel="Try one"
           starterVariant="card"

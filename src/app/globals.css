@@ -210,3 +210,66 @@ strong {
   color: var(--openui-text-neutral-secondary);
   padding-left: 4px;
 }
+
+/* Welcome: a bold question, a quieter promise. */
+.openui-agent-welcome-screen__title {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.openui-agent-welcome-screen__description {
+  font-size: 16px;
+  line-height: 1.5;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Burn the chat: user turns are screen headers, not bubbles; each answer fills the view like a page. */
+.screen-head {
+  display: flex !important;
+  justify-content: flex-start !important;
+  align-self: stretch !important;
+  width: 100%;
+  padding-top: 28px;
+  margin-top: 8px;
+  border-top: 1px solid var(--openui-border-default);
+}
+.openui-agent-thread-messages > .screen-head:first-child,
+.openui-agent-thread-messages > :first-child .screen-head {
+  border-top: 0;
+  margin-top: 0;
+  padding-top: 4px;
+}
+.screen-head__content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: none !important;
+  padding: 0 !important;
+  max-width: none !important;
+  margin: 0 auto 0 0 !important;
+  align-items: flex-start;
+  text-align: left;
+}
+.screen-head__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--openui-text-neutral-tertiary, var(--openui-text-neutral-secondary));
+}
+.screen-head[data-kind="move"] .screen-head__label {
+  color: #7c3aed;
+}
+.screen-head__text {
+  font-size: 15px;
+  color: var(--openui-text-neutral-secondary);
+}
+.openui-agent-thread-messages > :last-child.openui-agent-thread-message-assistant,
+.openui-agent-thread-messages > .openui-agent-thread-message-assistant:last-child {
+  min-height: calc(100dvh - 220px);
+}
