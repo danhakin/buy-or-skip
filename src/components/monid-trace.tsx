@@ -1,0 +1,129 @@
+"use client";
+
+import { ToolCallTimeline, type ToolActivity, type ToolCallTimelineComponent } from "@openuidev/react-ui";
+import { Check, Loader2, Play, ShoppingCart, Store, X, Youtube, Zap } from "lucide-react";
+import type { ReactNode } from "react";
+
+interface TraceCall {
+  source: string;
+  endpoint: string;
+  status: "running" | "done" | "failed";
+  items: number;
+  seconds: number;
+  costUsd: number | null;
+  cached?: boolean;
+  error?: string;
+}
+
+interface TraceResult {
+  product?: string;
+  done?: boolean;
+  replayedFrom?: string;
+  error?: string;
+  monid?: { calls?: TraceCall[]; totalSeconds?: number; totalCostUsd?: number };
+}
+
+// The calls research_product always starts with, shown as queued before the first update lands.
+const PLANNED: TraceCall[] = [
+  { source: "Reddit posts", endpoint: "crawl4ai /reddit/search", status: "running", items: 0, seconds: 0, costUsd: null },
+  { source: "YouTube reviews", endpoint: "crawl4ai /youtube/search", status: "running", items: 0, seconds: 0, costUsd: null },
+  { source: "Store prices", endpoint: "serpapi /bing/shopping", status: "running", items: 0, seconds: 0, costUsd: null },
+  { source: "Amazon listings", endpoint: "serpapi /amazon/search", status: "running", items: 0, seconds: 0, costUsd: null },
+];
+
+function parse(activity: ToolActivity): TraceResult | null {
+  if (typeof activity.result !== "string") return null;
+  try {
+    return JSON.parse(activity.result) as TraceResult;
+  } catch {
+    return null;
+  }
+}
+
+function sourceIcon(source: string): ReactNode {
+  if (source.startsWith("Reddit")) return <span className="monid-trace__reddit">r/</span>;
+  if (source.startsWith("YouTube")) return <Youtube size={14} />;
+  if (source.startsWith("Amazon")) return <ShoppingCart size={14} />;
+  if (source.startsWith("Store")) return <Store size={14} />;
+  return <Play size={14} />;
+}
+
+const money = (usd: number) => `$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(3)}`;
+
+function MonidTrace({ activity }: { activity: ToolActivity }) {
+  const result = parse(activity);
+  const input = activity.input as { product?: string } | undefined;
+  const product = result?.product ?? input?.product ?? "product";
+  const calls = result?.monid?.calls?.length ? result.monid.calls : PLANNED;
+  const running = !result?.done && !result?.error && activity.status !== "error";
+  const total = calls.reduce((sum, c) => sum + (c.costUsd ?? 0), 0);
+  const finished = calls.filter((c) => c.status !== "running").length;
+
+  return (
+    <div className="monid-trace" data-running={running || undefined}>
+      <div className="monid-trace__head">
+        <Zap size={14} className="monid-trace__zap" />
+        <span className="monid-trace__title">
+          {running ? "Checking the receipts for" : "Receipts for"} <b>{product}</b>
+        </span>
+        <span className="monid-trace__via">via Monid</span>
+        <span className="monid-trace__spacer" />
+        <span className="monid-trace__meta">
+          {finished}/{calls.length} calls
+          {result?.monid?.totalSeconds ? ` · ${result.monid.totalSeconds}s` : ""}
+          {total > 0 ? ` · ${money(total)}` : ""}
+        </span>
+      </div>
+      <ul className="monid-trace__rows">
+        {calls.map((call) => (
+          <li key={call.source} className="monid-trace__row" data-status={call.status}>
+            <span className="monid-trace__icon">{sourceIcon(call.source)}</span>
+            <span className="monid-trace__source">{call.source}</span>
+            <code className="monid-trace__endpoint">{call.endpoint}</code>
+            <span className="monid-trace__status">
+              {call.status === "running" && <Loader2 size={13} className="monid-trace__spin" />}
+              {call.status === "done" && (
+                <>
+                  <Check size={13} /> {call.items} results · {call.seconds}s{call.cached ? " · cached" : ""}
+                </>
+              )}
+              {call.status === "failed" && (
+                <span title={call.error}>
+                  <X size={13} /> failed
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {result?.replayedFrom && (
+        <div className="monid-trace__note">
+          Live sources came back empty, so this replays data fetched through Monid on{" "}
+          {new Date(result.replayedFrom).toLocaleDateString()}.
+        </div>
+      )}
+      {result?.error && <div className="monid-trace__note">Research failed: {result.error}</div>}
+    </div>
+  );
+}
+
+/** Shows research_product as a live Monid trace; every other tool keeps the stock timeline. */
+export const MonidAwareTimeline: ToolCallTimelineComponent = ({ activities, steps, isLast, awaitingResponse }) => {
+  const research = activities.filter((a) => a.toolName === "research_product");
+  const others = activities.filter((a) => a.toolName !== "research_product");
+  const otherSteps = steps.filter((s) => s.type === "text" || s.activity.toolName !== "research_product");
+  return (
+    <>
+      {research.length > 0 && (
+        <div className="monid-trace__stack">
+          {research.map((activity) => (
+            <MonidTrace key={activity.id} activity={activity} />
+          ))}
+        </div>
+      )}
+      {others.length > 0 && (
+        <ToolCallTimeline activities={others} steps={otherSteps} isLast={isLast} awaitingResponse={awaitingResponse} />
+      )}
+    </>
+  );
+};

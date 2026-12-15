@@ -86,3 +86,121 @@ strong {
 [data-openui-devtools-root] {
   font-variation-settings: normal;
 }
+
+/* Live Monid trace shown while research_product runs (src/components/monid-trace.tsx). */
+.monid-trace__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.monid-trace {
+  border: 1px solid var(--openui-border-default);
+  border-radius: 14px;
+  background: var(--openui-sunk-light, transparent);
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--openui-text-neutral-primary);
+}
+.monid-trace__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.monid-trace__zap {
+  color: #7c3aed;
+}
+.monid-trace[data-running] .monid-trace__zap {
+  animation: monid-pulse 1s ease-in-out infinite;
+}
+.monid-trace__via {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.12);
+  color: #7c3aed;
+  font-weight: 600;
+}
+.monid-trace__spacer {
+  flex: 1;
+}
+.monid-trace__meta {
+  color: var(--openui-text-neutral-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.monid-trace__rows {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.monid-trace__row {
+  display: grid;
+  grid-template-columns: 22px 130px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.monid-trace__icon {
+  display: flex;
+  justify-content: center;
+  color: var(--openui-text-neutral-secondary);
+}
+.monid-trace__reddit {
+  font-weight: 700;
+  font-size: 12px;
+  color: #ff4500;
+}
+.monid-trace__endpoint {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.monid-trace__status {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--openui-text-neutral-secondary);
+}
+.monid-trace__status span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.monid-trace__row[data-status="done"] .monid-trace__status {
+  color: var(--openui-text-success-primary, #16a34a);
+}
+.monid-trace__row[data-status="failed"] .monid-trace__status {
+  color: var(--openui-text-danger-primary, #dc2626);
+}
+.monid-trace__spin {
+  animation: monid-spin 0.9s linear infinite;
+}
+.monid-trace__note {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary);
+}
+@keyframes monid-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes monid-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (max-width: 640px) {
+  .monid-trace__row {
+    grid-template-columns: 22px 1fr auto;
+  }
+  .monid-trace__endpoint {
+    display: none;
+  }
+}

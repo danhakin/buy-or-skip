@@ -8,6 +8,7 @@ import { run } from "./monid";
 type Json = Record<string, unknown>;
 
 export interface SourceLog {
+  status: "running" | "done" | "failed";
   source: string;
   provider: string;
   endpoint: string;
@@ -21,8 +22,11 @@ export interface SourceLog {
 
 const CALL_TIMEOUT_MS = 35_000;
 
+type Update = () => void;
+
 async function logged<T>(
   log: SourceLog[],
+  update: Update,
   source: string,
   provider: string,
   endpoint: string,
@@ -31,8 +35,19 @@ async function logged<T>(
   signal?: AbortSignal,
 ): Promise<T[]> {
   const started = Date.now();
-  const entry: SourceLog = { source, provider, endpoint, ok: false, items: 0, ms: 0, cached: false, costUsd: null };
+  const entry: SourceLog = {
+    status: "running",
+    source,
+    provider,
+    endpoint,
+    ok: false,
+    items: 0,
+    ms: 0,
+    cached: false,
+    costUsd: null,
+  };
   log.push(entry);
+  update();
   try {
     const result = await run(provider, endpoint, input, { signal, timeoutMs: CALL_TIMEOUT_MS, maxCost: 0.05 });
     entry.costUsd = result.cost;
@@ -44,13 +59,16 @@ async function logged<T>(
     }
     const items = pick(result.output as Json);
     entry.ok = true;
+    entry.status = "done";
     entry.items = items.length;
     return items;
   } catch (error) {
     entry.error = error instanceof Error ? error.message.slice(0, 160) : String(error);
+    entry.status = "failed";
     return [];
   } finally {
     if (!entry.ms) entry.ms = Date.now() - started;
+    update();
   }
 }
 
@@ -62,27 +80,59 @@ const rows = (o: Json, key = "rows") => (Array.isArray(o[key]) ? (o[key] as Json
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** Words that must appear in a listing's title for it to count as this product. */
+const STOP = new Set(["the", "and", "for", "with", "new", "a", "an", "of"]);
 function keyTokens(product: string): string[] {
   return product
     .toLowerCase()
     .split(/[^a-z0-9]+/)
-    .filter((t) => t.length >= 2 && !["the", "and", "for", "with", "gen", "new"].includes(t));
+    .filter((t) => t && !STOP.has(t) && (t.length >= 2 || /\d/.test(t)));
+}
+/** Text words must all appear (joined or apart); model numbers must match as whole words. */
+function matchScore(title: string, tokens: string[]): number {
+  const t = ` ${title.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+  const compact = t.replace(/ /g, "");
+  let hits = 0;
+  for (const k of tokens) {
+    const isNumber = /^\d+$/.test(k);
+    if (isNumber ? t.includes(` ${k} `) || new RegExp(`[a-z]${k}( |$)`).test(t) : t.includes(k) || compact.includes(k)) hits++;
+    else if (isNumber) return 0; // "AirPods Pro 2" is not "AirPods Pro 3"
+  }
+  return tokens.length ? hits / tokens.length : 0;
 }
 function matches(title: string, tokens: string[]): boolean {
-  const t = title.toLowerCase().replace(/[^a-z0-9]+/g, " ");
-  const compact = t.replace(/ /g, "");
-  const hits = tokens.filter((k) => t.includes(k) || compact.includes(k)).length;
-  return hits >= Math.max(1, Math.ceil(tokens.length * 0.6));
+  // Allow one missing word (often the brand) on longer names; model numbers are checked in matchScore.
+  const slack = tokens.length >= 3 ? 1 : 0;
+  return matchScore(title, tokens) * tokens.length >= tokens.length - slack;
 }
 
-export async function researchProduct(product: string, signal?: AbortSignal) {
+/** Snapshot of the Monid calls so far, for the live trace in the UI. */
+export function traceOf(log: SourceLog[], t0: number) {
+  return log.map((l) => ({
+    source: l.source,
+    endpoint: `${l.provider} ${l.endpoint}`,
+    status: l.status,
+    items: l.items,
+    seconds: l.status === "running" ? Math.round((Date.now() - t0) / 100) / 10 : Math.round(l.ms / 100) / 10,
+    costUsd: l.costUsd,
+    ...(l.cached ? { cached: true } : {}),
+    ...(l.error ? { error: l.error } : {}),
+  }));
+}
+
+export async function researchProduct(
+  product: string,
+  signal?: AbortSignal,
+  onUpdate?: (calls: ReturnType<typeof traceOf>) => void,
+) {
   const t0 = Date.now();
   const log: SourceLog[] = [];
+  const update: Update = () => onUpdate?.(traceOf(log, t0));
   const tokens = keyTokens(product);
 
   const redditTask = (async () => {
     const posts = await logged(
       log,
+      update,
       "Reddit posts",
       "crawl4ai",
       "/reddit/search",
@@ -98,15 +148,17 @@ export async function researchProduct(product: string, signal?: AbortSignal) {
         })),
       signal,
     );
-    // Read the comments of the two busiest threads: that is where owners actually report.
-    const busiest = [...posts]
-      .filter((p) => p.url.includes("/comments/"))
+    // Read the comments of the two busiest threads about this exact product: that is where owners report.
+    const threadsAbout = posts.filter((p) => p.url.includes("/comments/"));
+    const onTopic = threadsAbout.filter((p) => matches(`${p.title} ${p.text}`, tokens));
+    const busiest = [...(onTopic.length >= 2 ? onTopic : threadsAbout)]
       .sort((a, b) => (b.comments ?? 0) - (a.comments ?? 0))
       .slice(0, 2);
     const threads = await Promise.all(
       busiest.map((post, i) =>
         logged(
           log,
+          update,
           `Reddit comments ${i + 1}`,
           "crawl4ai",
           "/reddit/post-comments",
@@ -134,6 +186,7 @@ export async function researchProduct(product: string, signal?: AbortSignal) {
 
   const youtubeTask = logged(
     log,
+    update,
     "YouTube reviews",
     "crawl4ai",
     "/youtube/search",
@@ -155,6 +208,7 @@ export async function researchProduct(product: string, signal?: AbortSignal) {
 
   const shoppingTask = logged(
     log,
+    update,
     "Store prices",
     "serpapi",
     "/bing/shopping",
@@ -178,6 +232,7 @@ export async function researchProduct(product: string, signal?: AbortSignal) {
 
   const amazonTask = logged(
     log,
+    update,
     "Amazon listings",
     "serpapi",
     "/amazon/search",
@@ -218,16 +273,7 @@ export async function researchProduct(product: string, signal?: AbortSignal) {
     offers: offers.slice(0, 8),
     amazon: amazon.slice(0, 3).map(({ image: _image, ...rest }) => rest),
     monid: {
-      calls: log.map((l) => ({
-        source: l.source,
-        endpoint: `${l.provider} ${l.endpoint}`,
-        ok: l.ok,
-        items: l.items,
-        seconds: Math.round(l.ms / 100) / 10,
-        ...(l.cached ? { cached: true } : {}),
-        costUsd: l.costUsd,
-        ...(l.error ? { error: l.error } : {}),
-      })),
+      calls: traceOf(log, t0),
       // Wall time of the parallel fetch (the slowest chain), as first fetched when served from cache.
       totalSeconds: Math.round(Math.max(Date.now() - t0, ...log.filter((l) => l.cached).map((l) => l.ms)) / 100) / 10,
       fromCache: log.length > 0 && log.every((l) => l.cached),

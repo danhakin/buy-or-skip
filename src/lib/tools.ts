@@ -1,6 +1,7 @@
 import { openui } from "@/lib/openui";
 import { compact, discover, inspect, MonidError, run } from "@/lib/monid";
-import { researchProduct } from "@/lib/research";
+import { researchProduct, traceOf } from "@/lib/research";
+import { withReplayFallback } from "@/lib/snapshots";
 import { tool } from "ai";
 import { z } from "zod";
 
@@ -20,12 +21,32 @@ export const appTools = {
     inputSchema: z.object({
       product: z.string().min(2).max(80).describe("Plain product model name, no extra words."),
     }),
-    execute: async ({ product }, { abortSignal }) => {
-      try {
-        return JSON.stringify(await researchProduct(product.trim(), abortSignal));
-      } catch (e) {
-        return fail(e);
+    // Streams a live trace of the Monid calls (preliminary results the UI renders), then the full result.
+    execute: async function* ({ product }, { abortSignal }) {
+      const name = product.trim();
+      const updates: string[] = [];
+      let wake: (() => void) | null = null;
+      const push = (calls: ReturnType<typeof traceOf>) => {
+        updates.push(JSON.stringify({ product: name, done: false, monid: { calls } }));
+        wake?.();
+      };
+      let final: string | null = null;
+      const work = researchProduct(name, abortSignal, push)
+        .then((result) => withReplayFallback(name, result))
+        .then((result) => JSON.stringify({ done: true, ...result }))
+        .catch((e) => fail(e))
+        .then((out) => {
+          final = out;
+          wake?.();
+        });
+      while (final === null) {
+        if (updates.length === 0) await new Promise<void>((resolve) => (wake = resolve));
+        wake = null;
+        // Only the newest snapshot matters; skip ones that piled up.
+        if (updates.length > 0 && final === null) yield updates.splice(0).at(-1)!;
       }
+      await work;
+      yield final;
     },
   }),
 

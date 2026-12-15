@@ -1,6 +1,7 @@
 "use client";
 
 import { BrandWordmark } from "@/components/brand-wordmark";
+import { MonidAwareTimeline } from "@/components/monid-trace";
 import { usePersistedModel } from "@/hooks/use-persisted-model";
 import { MODEL_OPTIONS } from "@/lib/models";
 import { BRAND_LOGO, PROMPT_TEMPLATES, STARTERS } from "@/lib/starters";
@@ -41,6 +42,7 @@ export default function CloudChat() {
         storage={storage}
         llm={llm}
         componentLibrary={library}
+        components={{ ToolCallTimeline: MonidAwareTimeline }}
         logoUrl={BRAND_LOGO}
         theme={{ mode }}
         starters={STARTERS}
