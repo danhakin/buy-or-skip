@@ -1,9 +1,9 @@
 "use client";
 
-import { OpenUIWordmark } from "@/components/openui-wordmark";
+import { BrandWordmark } from "@/components/brand-wordmark";
 import { usePersistedModel } from "@/hooks/use-persisted-model";
 import { MODEL_OPTIONS } from "@/lib/models";
-import { OPENUI_LOGO, STARTERS } from "@/lib/starters";
+import { BRAND_LOGO, PROMPT_TEMPLATES, STARTERS } from "@/lib/starters";
 import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
 import {
   AgentInterface,
@@ -13,7 +13,6 @@ import {
   useThemeModePreference,
   vercelAIAdapter,
   vercelAIMessageFormat,
-  WelcomeMascot,
 } from "@openuidev/react-ui";
 
 export default function CloudChat() {
@@ -42,11 +41,11 @@ export default function CloudChat() {
         storage={storage}
         llm={llm}
         componentLibrary={library}
-        logoUrl={OPENUI_LOGO}
+        logoUrl={BRAND_LOGO}
         theme={{ mode }}
         starters={STARTERS}
       >
-        <AgentInterface.SidebarHeader agentName={<OpenUIWordmark mode={mode} />} />
+        <AgentInterface.SidebarHeader agentName={<BrandWordmark mode={mode} />} />
         <AgentInterface.SidebarFooter>
           <AgentInterface.ThemeModeToggle mode={mode} onModeChange={setPreference} />
         </AgentInterface.SidebarFooter>
@@ -70,9 +69,13 @@ export default function CloudChat() {
             />
           }
         />
+        <AgentInterface.Composer placeholder="Name a product, or compare two…" />
         <AgentInterface.Welcome
-          image={<WelcomeMascot />}
+          image={{ url: BRAND_LOGO }}
           title="Buy or Skip?"
+          description="Name a product. Get a verdict screen from real Reddit owners, YouTube reviews and live prices, fetched through Monid."
+          promptTemplates={PROMPT_TEMPLATES}
+          startersTabLabel="Try one"
           starterVariant="card"
           glowAnimation
         />

@@ -1,5 +1,6 @@
 import { openui } from "@/lib/openui";
 import { compact, discover, inspect, MonidError, run } from "@/lib/monid";
+import { researchProduct } from "@/lib/research";
 import { tool } from "ai";
 import { z } from "zod";
 
@@ -9,9 +10,28 @@ function fail(error: unknown) {
 }
 
 export const appTools = {
+  research_product: tool({
+    description:
+      "Research one product through Monid in a single call: Reddit owner posts and top comments, YouTube review videos, " +
+      "store prices (Bing Shopping) and Amazon listings with ratings, all fetched in parallel. " +
+      "Call it once per product, first, with the product's plain model name (e.g. 'Sony WH-1000XM6', 'Steam Deck OLED'). " +
+      "For a comparison, call it for both products in the same step. " +
+      "The result's monid.calls lists every live Monid call (source, endpoint, items, seconds, cost) for the 'Live data' panel.",
+    inputSchema: z.object({
+      product: z.string().min(2).max(80).describe("Plain product model name, no extra words."),
+    }),
+    execute: async ({ product }, { abortSignal }) => {
+      try {
+        return JSON.stringify(await researchProduct(product.trim(), abortSignal));
+      } catch (e) {
+        return fail(e);
+      }
+    },
+  }),
+
   monid_discover: tool({
     description:
-      "Find live data endpoints on Monid (Reddit, YouTube, Amazon, Google Shopping, web search and 2,000+ more). " +
+      "For follow-ups that research_product does not cover (used/refurbished listings, deals, news of a successor model, specs): find live data endpoints on Monid (Reddit, YouTube, Amazon, Google Shopping, web search and 2,000+ more). " +
       "Pass a short natural-language need, e.g. 'reddit search posts', 'youtube search videos', 'google shopping product prices', 'amazon product reviews'. " +
       "Returns ranked endpoints with provider, endpoint path, description and price. With inspect=true, the top result also includes its full input schema.",
     inputSchema: z.object({
