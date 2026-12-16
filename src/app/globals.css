@@ -273,3 +273,65 @@ strong {
 .openui-agent-thread-messages > .openui-agent-thread-message-assistant:last-child {
   min-height: calc(100dvh - 220px);
 }
+
+/* Receipts fold into one line once done, so the verdict leads. */
+.monid-trace__toggle {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--openui-text-neutral-secondary, #6b7280);
+}
+.monid-trace__toggle:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; border-radius: 6px; }
+.monid-trace__chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+.monid-trace__chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(22, 163, 74, 0.08); color: #15803d;
+}
+.monid-trace__chip[data-status="failed"] { background: rgba(220, 38, 38, 0.08); color: #b91c1c; }
+.monid-trace__more { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.monid-trace__toggle[aria-expanded="true"] .monid-trace__more svg { transform: rotate(180deg); }
+.monid-trace__toggle + .monid-trace__rows { margin-top: 8px; }
+
+/* Before the first tool call: say what is happening instead of a generic "Working". */
+.openui-agent-thread-message-loading > * { display: none !important; }
+.openui-agent-thread-message-loading::before {
+  content: "Building your verdict…";
+  display: inline-flex;
+  font-size: 13px;
+  color: var(--openui-text-neutral-secondary, #6b7280);
+  animation: monid-pulse 1.4s ease-in-out infinite;
+}
+
+/* Welcome: keep title above description in size on every screen. */
+.openui-agent-welcome-screen .openui-agent-welcome-screen__title { font-size: 28px; line-height: 1.2; }
+.openui-agent-welcome-screen .openui-agent-welcome-screen__description { font-size: 16px; line-height: 1.5; }
+.monid-trace__via { white-space: nowrap; }
+@media (max-width: 640px) {
+  .openui-agent-welcome-screen .openui-agent-welcome-screen__title { font-size: 24px; }
+  .openui-agent-welcome-screen .openui-agent-welcome-screen__description { font-size: 15px; padding: 0 12px; }
+  .monid-trace__head { flex-wrap: wrap; }
+  .monid-trace__spacer { display: none; }
+  .monid-trace__meta { flex-basis: 100%; font-size: 12px; }
+}
+
+/* Header stays readable when a long screen scrolls under it. */
+.openui-agent-thread-header {
+  background: rgba(252, 252, 252, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 5;
+}
+
+/* Earlier rounds are history: only the latest screen takes new moves. */
+.openui-agent-thread-message-assistant:not(:last-child) form,
+.openui-agent-thread-message-assistant:not(:last-child) .openui-button-base {
+  opacity: 0.45;
+  pointer-events: none;
+}

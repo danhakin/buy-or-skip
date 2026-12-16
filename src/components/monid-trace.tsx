@@ -1,8 +1,8 @@
 "use client";
 
 import { ToolCallTimeline, type ToolActivity, type ToolCallTimelineComponent } from "@openuidev/react-ui";
-import { Check, Loader2, Play, ShoppingCart, Store, X, Youtube, Zap } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check, ChevronDown, Loader2, Play, ShoppingCart, Store, X, Youtube, Zap } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 interface TraceCall {
   source: string;
@@ -48,6 +48,9 @@ function sourceIcon(source: string): ReactNode {
   return <Play size={14} />;
 }
 
+const unitOf = (source: string) =>
+  source.startsWith("Reddit comments") ? "comments" : source.startsWith("Reddit") ? "threads" : source.startsWith("YouTube") ? "videos" : source.startsWith("Amazon") ? "listings" : "offers";
+
 const money = (usd: number) => `$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(3)}`;
 
 function MonidTrace({ activity }: { activity: ToolActivity }) {
@@ -59,9 +62,12 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
   const total = calls.reduce((sum, c) => sum + (c.cached ? 0 : (c.costUsd ?? 0)), 0);
   const reused = calls.filter((c) => c.cached).length;
   const finished = calls.filter((c) => c.status !== "running").length;
+  // Live: every call ticks in. Done: fold into one line so the verdict leads; tap to see the calls again.
+  const [open, setOpen] = useState(false);
+  const expanded = running || open;
 
   return (
-    <div className="monid-trace" data-running={running || undefined}>
+    <div className="monid-trace" data-running={running || undefined} data-collapsed={!expanded || undefined}>
       <div className="monid-trace__head">
         <Zap size={14} className="monid-trace__zap" />
         <span className="monid-trace__title">
@@ -76,6 +82,21 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
           {reused > 0 && !running ? ` · ${reused === calls.length ? "all" : reused} reused, no new cost` : ""}
         </span>
       </div>
+      {!running && (
+        <button type="button" className="monid-trace__toggle" onClick={() => setOpen(!open)} aria-expanded={expanded}>
+          <span className="monid-trace__chips">
+            {calls.map((call) => (
+              <span key={call.source} className="monid-trace__chip" data-status={call.status} title={call.endpoint}>
+                {sourceIcon(call.source)} {call.status === "failed" ? "failed" : `${call.items} ${unitOf(call.source)}`}
+              </span>
+            ))}
+          </span>
+          <span className="monid-trace__more">
+            {expanded ? "Hide calls" : `See the ${calls.length} calls`} <ChevronDown size={13} />
+          </span>
+        </button>
+      )}
+      {expanded && (
       <ul className="monid-trace__rows">
         {calls.map((call) => (
           <li key={call.source} className="monid-trace__row" data-status={call.status}>
@@ -98,6 +119,7 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
           </li>
         ))}
       </ul>
+      )}
       {result?.replayedFrom && (
         <div className="monid-trace__note">
           Live sources came back empty, so this replays data fetched through Monid on{" "}
