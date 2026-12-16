@@ -474,3 +474,16 @@ strong {
   color: var(--openui-text-neutral-primary) !important;
 }
 .openui-agent-thread-error .openui-callout svg { display: none; }
+
+/* Mobile polish: focus tabs scroll sideways, table links stay on one line */
+.openui-intelligent-segmented-control {
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.openui-intelligent-segmented-control::-webkit-scrollbar { display: none; }
+.openui-intelligent-segmented-control-option { flex-shrink: 0; }
+.openui-table-cell .openui-intelligent-link { white-space: nowrap; }
+@media (max-width: 640px) {
+  .openui-table-cell { padding-left: 6px; padding-right: 6px; font-size: 13px; }
+}
