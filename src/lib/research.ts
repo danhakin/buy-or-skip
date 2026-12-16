@@ -14,6 +14,7 @@ export interface SourceLog {
   endpoint: string;
   ok: boolean;
   items: number;
+  sample?: string[];
   ms: number;
   cached: boolean;
   fetchedAt: number;
@@ -64,6 +65,7 @@ async function logged<T>(
     entry.ok = true;
     entry.status = "done";
     entry.items = items.length;
+    entry.sample = items.slice(0, 2).map(preview).filter(Boolean);
     return items;
   } catch (error) {
     entry.error = error instanceof Error ? error.message.slice(0, 160) : String(error);
@@ -73,6 +75,15 @@ async function logged<T>(
     if (!entry.ms) entry.ms = Date.now() - started;
     update();
   }
+}
+
+/** One short line per result, so the trace can show what Monid actually returned. */
+function preview(item: unknown): string {
+  const o = (item ?? {}) as Record<string, unknown>;
+  const label = typeof o.title === "string" && o.title ? o.title : typeof o.text === "string" ? o.text : "";
+  const price = typeof o.price === "number" ? ` · $${o.price}` : "";
+  const line = label.replace(/\s+/g, " ").trim();
+  return line ? (line.length > 90 ? line.slice(0, 89) + "…" : line) + price : "";
 }
 
 const clip = (v: unknown, n: number) => {
@@ -127,6 +138,7 @@ export function traceOf(log: SourceLog[], t0: number) {
     costUsd: l.costUsd,
     ...(l.cached ? { cached: true } : {}),
     ...(l.error ? { error: l.error } : {}),
+    ...(l.sample?.length ? { sample: l.sample } : {}),
   }));
 }
 

@@ -13,6 +13,7 @@ interface TraceCall {
   costUsd: number | null;
   cached?: boolean;
   error?: string;
+  sample?: string[];
 }
 
 interface TraceResult {
@@ -116,6 +117,13 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
                 </span>
               )}
             </span>
+            {!running && call.sample?.length ? (
+              <span className="monid-trace__sample">
+                {call.sample.map((line, i) => (
+                  <span key={i}>{line}</span>
+                ))}
+              </span>
+            ) : null}
           </li>
         ))}
       </ul>
