@@ -3,6 +3,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { generateSystemPrompt } from "@openuidev/lang-core";
 import {
   convertToModelMessages,
+  createUIMessageStream,
   createUIMessageStreamResponse,
   stepCountIs,
   streamText,
@@ -14,6 +15,7 @@ import { requiredEnv } from "@/lib/env";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { ownsThread } from "@/lib/openui";
+import { captureScreen, modelBlocked, noteGatewayRefusal, replayScreenStream, savedScreenFor } from "@/lib/screen-cache";
 import { liveAllowed, toolsFor } from "@/lib/tools";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
@@ -63,6 +65,14 @@ export async function POST(req: Request) {
     return badRequest("messages must end with a user message");
   }
 
+  // When the model is down for the day, a first question about a saved product gets its saved screen.
+  const questionText = typeof question.content === "string" ? question.content : question.content.map((p) => (p.type === "text" ? p.text : "")).join(" ");
+  const saved = modelMessages.length === 1 ? savedScreenFor(questionText) : null;
+  if (saved && modelBlocked()) {
+    await storeTurn(threadId, [question, { role: "assistant", content: saved.text }]).catch(() => {});
+    return createUIMessageStreamResponse({ stream: replayScreenStream(saved) });
+  }
+
   const result = streamText({
     model: openai.chat(model),
     system: generateSystemPrompt({ cloud: true, library, promptOptions }),
@@ -79,25 +89,64 @@ export async function POST(req: Request) {
     onEnd: async ({ responseMessages }) => {
       try {
         await storeTurn(threadId, [question, ...responseMessages]);
+        if (modelMessages.length === 1) await captureScreen(questionText, responseMessages);
       } catch (error) {
         console.error("Failed to save the turn to OpenUI Cloud:", error);
       }
     },
   });
 
+  // Show Gateway refusals in the chat, such as a paid model with no credits.
+  const uiStream = toUIMessageStream({ stream: result.stream, onError: gatewayMessage });
+  if (!saved) return createUIMessageStreamResponse({ stream: uiStream });
+
+  // For a saved product, a quota refusal before anything was shown swaps in the saved screen.
   return createUIMessageStreamResponse({
-    // Show Gateway refusals in the chat, such as a paid model with no credits.
-    stream: toUIMessageStream({
-      stream: result.stream,
-      onError: gatewayMessage,
+    stream: createUIMessageStream({
+      execute: async ({ writer }) => {
+        const held: Parameters<typeof writer.write>[0][] = [];
+        let passing = false;
+        const reader = uiStream.getReader();
+        for (;;) {
+          const { done, value: chunk } = await reader.read();
+          if (done) break;
+          if (passing) {
+            writer.write(chunk);
+            continue;
+          }
+          if (chunk.type === "start" || chunk.type === "start-step") {
+            held.push(chunk);
+            continue;
+          }
+          if (chunk.type === "error" && modelBlocked()) {
+            await storeTurn(threadId, [question, { role: "assistant", content: saved.text }]).catch(() => {});
+            writer.merge(replayScreenStream(saved));
+            return;
+          }
+          passing = true;
+          held.forEach((c) => writer.write(c));
+          writer.write(chunk);
+        }
+        if (!passing) held.forEach((c) => writer.write(c));
+      },
     }),
   });
 }
 
 /** Gateway's own refusal text (it says which limit was hit and when it resets), else the error message. */
 function gatewayMessage(error: unknown): string {
+  const message = rawGatewayMessage(error);
+  noteGatewayRefusal(message);
+  // Visitors (judges) get a plain explanation first; Gateway's own text follows for whoever runs the app.
+  if (/free-model requests/i.test(message)) {
+    return `Buy or Skip has used today's free AI allowance, so it can't write new screens until it resets at midnight UTC. The saved products on the home screen still work. (${message})`;
+  }
+  return message;
+}
+
+function rawGatewayMessage(error: unknown): string {
   const e = error as { data?: { message?: unknown }; responseBody?: unknown; message?: unknown; lastError?: unknown };
-  if (e?.lastError) return gatewayMessage(e.lastError);
+  if (e?.lastError) return rawGatewayMessage(e.lastError);
   if (typeof e?.data?.message === "string") return e.data.message;
   if (typeof e?.responseBody === "string") {
     try {
