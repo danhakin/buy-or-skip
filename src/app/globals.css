@@ -301,11 +301,11 @@ strong {
 /* Before the first tool call: say what is happening instead of a generic "Working". */
 .openui-agent-thread-message-loading > * { display: none !important; }
 .openui-agent-thread-message-loading::before {
-  content: "Building your verdict…";
+  content: "Opening the case file…";
   display: inline-flex;
   font-size: 13px;
   color: var(--openui-text-neutral-secondary, #6b7280);
-  animation: monid-pulse 1.4s ease-in-out infinite;
+  animation: monid-pulse 1.4s ease-in-out infinite, verdict-steps 24s steps(1, end) forwards;
 }
 
 /* Welcome: keep title above description in size on every screen. */
@@ -359,4 +359,23 @@ strong {
 }
 @media (prefers-reduced-motion: reduce) {
   .score-landed { animation: none; }
+}
+
+/* What the wait is for, step by step, while the screen is written. */
+@keyframes verdict-steps {
+  0% { content: "Opening the case file…"; }
+  17% { content: "Reading what owners actually say…"; }
+  38% { content: "Building the case against…"; }
+  58% { content: "Comparing store prices…"; }
+  78% { content: "Scoring the verdict…"; }
+  100% { content: "Almost there. Laying out your screen…"; }
+}
+/* During an argument round the wait is about their case, not the research. */
+.screen-head[data-kind="move"]:not(:has(~ .screen-head)) ~ * .openui-agent-thread-message-loading::before {
+  animation: monid-pulse 1.4s ease-in-out infinite, round-steps 14s steps(1, end) forwards;
+}
+@keyframes round-steps {
+  0% { content: "Weighing your argument…"; }
+  35% { content: "Checking it against what owners report…"; }
+  70% { content: "Deciding if it moves the score…"; }
 }
