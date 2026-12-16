@@ -429,3 +429,39 @@ strong {
 .openui-agent-mobile-header > button[aria-label="Open sidebar"] { display: none; }
 .openui-agent-mobile-header-logo-container { flex: 1; min-width: 0; overflow: hidden; }
 .screen-nav[data-compact] .screen-nav__steps { margin-left: 2px; }
+
+/* Home: saved products as picture tiles. */
+.openui-agent-conversation-starter--card {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.openui-agent-conversation-starter-item-card {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center !important;
+  gap: 8px;
+  padding: 12px !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+.openui-agent-conversation-starter-item-card__icon {
+  width: 100% !important;
+  height: 88px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border-radius: 10px;
+}
+.starter-tile__img { max-width: 100%; max-height: 80px; object-fit: contain; }
+.openui-agent-conversation-starter-item-card__text { text-align: center; font-weight: 550; font-size: 13px; }
+@media (max-width: 640px) {
+  .openui-agent-conversation-starter--card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .openui-agent-conversation-starter-item-card__icon { height: 64px !important; }
+  .starter-tile__img { max-height: 56px; }
+}
+/* Mobile starter row: a small thumbnail, not a full tile. */
+:not(.openui-agent-conversation-starter-item-card__icon) > .starter-tile__img {
+  width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 8px;
+}
