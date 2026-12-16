@@ -48,7 +48,22 @@ export function savedScreenFor(userTexts: string[]): (SavedScreen & { key: strin
   if (userTexts.length === 1) return first;
   if (/\bvs\b|compare/i.test(userTexts[0]) || FREE_TEXT.test(saidText(userTexts.at(-1)!))) return null;
   const round = first.rounds?.[snapshotKey(saidText(userTexts.at(-1)!))];
-  return round ? { ...first, text: round, round: true } : null;
+  // A saved round was written as Round 1; number it by where the person is in the argument.
+  const text = round?.replace(/Title\("Round 1:/, `Title("Round ${userTexts.length - 1}:`);
+  return { ...first, text: text ?? pausedRound(first), round: true };
+}
+
+/** A short screen for an argument with no saved round: offer the pushbacks that have one. */
+function pausedRound(saved: SavedScreen) {
+  const ready = [...saved.text.matchAll(/Button\("([^"]+)", @ToAssistant\("([^"]+)"\)/g)]
+    .map((m) => m[2])
+    .filter((said) => saved.rounds?.[snapshotKey(said)]);
+  const quote = (t: string) => JSON.stringify(t);
+  const buttons = ready.map((said) => `Button(${quote(said)}, @ToAssistant(${quote(said)}), "outline", null, "sm")`);
+  const tail = buttons.length
+    ? `Text("Live arguing is busy right now, so I can't weigh a new point. These ones I can answer:", "sm", "muted"), Row([${buttons.join(", ")}], 2, null, null, true)`
+    : `Text("Live arguing is busy right now, so I can't weigh a new point. Your verdict still stands.", "sm", "muted")`;
+  return ["```openui-lang", `root = Card([Title("Round paused", "lg"), ${tail}])`, "```"].join("\n");
 }
 
 /** Streams the saved Monid run (as the research_product tool result) and the saved screen. */
