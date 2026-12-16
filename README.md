@@ -23,12 +23,17 @@ Live: https://buy-or-skip-hazel.vercel.app
   re-weights live when you tap what matters to you, stat cards, owner quotes, YouTube embeds, a price table,
   alternatives, and an "Argue with me" card. Argument rounds are their own screens (old score struck through,
   new verdict, the quotes that decided it, confetti if you win).
+- **Burn the chat: one screen at a time.** No transcript, no bubbles, no chat composer on results. A
+  step bar (Verdict › Round 1 › Round 2) replaces the history: each argument slides in a new screen that
+  replaces the last, and you can step back. Home is a search box plus product tiles.
 - **Honest by construction.** Quotes must be word-for-word from fetched comments; prices, ratings and
   video ids come only from tool results; reused (cached) calls are labelled and cost nothing new.
 - **Demo-safe, no surprise spend.** Real Monid runs for six products are saved (`scripts/snapshot.ts`).
   By default the app replays them, labelled "Saved receipts · demo mode", and offers them for any other
   product. Live Monid calls run when the server sets `MONID_LIVE=1`, or for a page opened with `?live=1`
-  (set `MONID_LIVE_PARAM=0` to disable that). Live runs fall back to the saved data, labelled, if sources fail.
+  (set `MONID_LIVE_PARAM=0` to disable that). Live runs fall back to the saved data, labelled, if sources fail. If the model itself is unavailable
+  (e.g. the Gateway's free daily quota is used up), saved products replay a saved verdict screen
+  (`src/data/screens.json`, harvested from stored threads with `scripts/harvest-screens.ts`).
 
 ```
 user ─▶ Next.js /api/chat ─▶ OpenUI Gateway (free Gemini, streams OpenUI Lang)
