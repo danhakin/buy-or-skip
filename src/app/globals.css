@@ -432,10 +432,12 @@ strong {
 
 /* Home: saved products as picture tiles. */
 .openui-agent-conversation-starter--card {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
 }
+.openui-agent-conversation-starter--card > * { flex: 0 0 calc((100% - 20px) / 3); }
 .openui-agent-conversation-starter-item-card {
   display: flex !important;
   flex-direction: column;
@@ -457,7 +459,7 @@ strong {
 .starter-tile__img { max-width: 100%; max-height: 80px; object-fit: contain; }
 .openui-agent-conversation-starter-item-card__text { text-align: center; font-weight: 550; font-size: 13px; }
 @media (max-width: 640px) {
-  .openui-agent-conversation-starter--card { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .openui-agent-conversation-starter--card > * { flex-basis: calc((100% - 10px) / 2); }
   .openui-agent-conversation-starter-item-card__icon { height: 64px !important; }
   .starter-tile__img { max-height: 56px; }
 }

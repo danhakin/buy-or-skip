@@ -15,7 +15,6 @@ export const STARTERS = [
   tile("Sony WH-1000XM6", "https://m.media-amazon.com/images/I/61ddahpESML._AC_UY218_.jpg"),
   tile("AirPods Pro 3", "https://m.media-amazon.com/images/I/61solmQSSlL._AC_UY218_.jpg"),
   tile("Steam Deck OLED", "https://m.media-amazon.com/images/I/61yx3cbytcL._AC_UY218_.jpg"),
-  tile("Nintendo Switch 2", "https://m.media-amazon.com/images/I/714-Fh3ngmL._AC_UY218_.jpg"),
   tile("Dyson V15 Detect", "https://m.media-amazon.com/images/I/61KTlXRQ9ZL._AC_UY218_.jpg"),
   tile("Kindle Paperwhite", "https://m.media-amazon.com/images/I/61KMlIaN9pL._AC_UY218_.jpg"),
 ];
@@ -29,7 +28,7 @@ export const PROMPT_TEMPLATES: PromptTemplate[] = [
     icon: <ShoppingBag size={14} />,
     completions: [
       { displayText: "AirPods Pro 3", prompt: "Should I buy the AirPods Pro 3?" },
-      { displayText: "Nintendo Switch 2", prompt: "Should I buy the Nintendo Switch 2?" },
+      { displayText: "Sony WH-1000XM6", prompt: "Should I buy the Sony WH-1000XM6?" },
       { displayText: "Steam Deck OLED", prompt: "Should I buy the Steam Deck OLED?" },
       { displayText: "Kindle Paperwhite", prompt: "Should I buy the Kindle Paperwhite?" },
     ],
