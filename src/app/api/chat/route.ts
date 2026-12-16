@@ -28,6 +28,17 @@ export const maxDuration = 120;
 const apiKey = requiredEnv("THESYS_API_KEY");
 const openai = createOpenAI({ baseURL: "https://api.thesys.dev/v1", apiKey });
 
+/**
+ * Optional fallback when the Gateway refuses (e.g. its free-model daily quota is used up):
+ * Nebius Token Factory's OpenAI-compatible API, with NEBIUS_API_KEY (and optionally NEBIUS_MODEL).
+ */
+const fallback = process.env.NEBIUS_API_KEY
+  ? {
+      provider: createOpenAI({ baseURL: "https://api.tokenfactory.nebius.com/v1", apiKey: process.env.NEBIUS_API_KEY, name: "nebius" }),
+      model: process.env.NEBIUS_MODEL || "moonshotai/Kimi-K2.5",
+    }
+  : null;
+
 export async function POST(req: Request) {
   const {
     messages,
@@ -68,39 +79,47 @@ export async function POST(req: Request) {
   // When the model is down for the day, a first question about a saved product gets its saved screen.
   const questionText = typeof question.content === "string" ? question.content : question.content.map((p) => (p.type === "text" ? p.text : "")).join(" ");
   const saved = modelMessages.length === 1 ? savedScreenFor(questionText) : null;
-  if (saved && modelBlocked()) {
-    await storeTurn(threadId, [question, { role: "assistant", content: saved.text }]).catch(() => {});
-    return createUIMessageStreamResponse({ stream: replayScreenStream(saved) });
+  const replaySaved = async () => {
+    await storeTurn(threadId, [question!, { role: "assistant", content: saved!.text }]).catch(() => {});
+    return replayScreenStream(saved!);
+  };
+
+  const run = (useFallback: boolean) => {
+    const result = streamText({
+      model: useFallback && fallback ? fallback.provider.chat(fallback.model) : openai.chat(model),
+      system: generateSystemPrompt({ cloud: true, library, promptOptions }),
+      messages: modelMessages,
+      tools: toolsFor(liveAllowed(live)),
+      stopWhen: stepCountIs(14),
+      // Gateway already retries and falls back between providers; a refusal such as
+      // "needs credits" should show at once, not after three slow retries.
+      maxRetries: useFallback ? 1 : 0,
+      ...(useFallback ? {} : { reasoning: "low" as const }),
+      abortSignal: req.signal,
+      // Save the completed turn so OpenUI Cloud storage can reload the thread.
+      // Only the new user message and this turn's replies; never the replayed history.
+      onEnd: async ({ responseMessages }) => {
+        try {
+          await storeTurn(threadId, [question, ...responseMessages]);
+          if (modelMessages.length === 1 && !useFallback) await captureScreen(questionText, responseMessages);
+        } catch (error) {
+          console.error("Failed to save the turn to OpenUI Cloud:", error);
+        }
+      },
+    });
+    return toUIMessageStream({ stream: result.stream, onError: gatewayMessage });
+  };
+
+  // Gateway's free model is out for the day: go straight to the fallback model, or the saved screen.
+  if (modelBlocked()) {
+    if (fallback) return createUIMessageStreamResponse({ stream: run(true) });
+    if (saved) return createUIMessageStreamResponse({ stream: await replaySaved() });
   }
 
-  const result = streamText({
-    model: openai.chat(model),
-    system: generateSystemPrompt({ cloud: true, library, promptOptions }),
-    messages: modelMessages,
-    tools: toolsFor(liveAllowed(live)),
-    stopWhen: stepCountIs(14),
-    // Gateway already retries and falls back between providers; a refusal such as
-    // "needs credits" should show at once, not after three slow retries.
-    maxRetries: 0,
-    reasoning: "low",
-    abortSignal: req.signal,
-    // Save the completed turn so OpenUI Cloud storage can reload the thread.
-    // Only the new user message and this turn's replies; never the replayed history.
-    onEnd: async ({ responseMessages }) => {
-      try {
-        await storeTurn(threadId, [question, ...responseMessages]);
-        if (modelMessages.length === 1) await captureScreen(questionText, responseMessages);
-      } catch (error) {
-        console.error("Failed to save the turn to OpenUI Cloud:", error);
-      }
-    },
-  });
+  const uiStream = run(false);
+  if (!fallback && !saved) return createUIMessageStreamResponse({ stream: uiStream });
 
-  // Show Gateway refusals in the chat, such as a paid model with no credits.
-  const uiStream = toUIMessageStream({ stream: result.stream, onError: gatewayMessage });
-  if (!saved) return createUIMessageStreamResponse({ stream: uiStream });
-
-  // For a saved product, a quota refusal before anything was shown swaps in the saved screen.
+  // A quota refusal before anything was shown switches to the fallback model, or the saved screen.
   return createUIMessageStreamResponse({
     stream: createUIMessageStream({
       execute: async ({ writer }) => {
@@ -119,8 +138,7 @@ export async function POST(req: Request) {
             continue;
           }
           if (chunk.type === "error" && modelBlocked()) {
-            await storeTurn(threadId, [question, { role: "assistant", content: saved.text }]).catch(() => {});
-            writer.merge(replayScreenStream(saved));
+            writer.merge(fallback ? run(true) : await replaySaved());
             return;
           }
           passing = true;
