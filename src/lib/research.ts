@@ -66,7 +66,7 @@ async function logged<T>(
     entry.ok = true;
     entry.status = "done";
     entry.items = items.length;
-    entry.sample = items.slice(0, 2).map(preview).filter(Boolean);
+    entry.sample = samplesOf(items);
     return items;
   } catch (error) {
     entry.error = error instanceof Error ? error.message.slice(0, 160) : String(error);
@@ -87,6 +87,16 @@ function preview(item: unknown): string {
   return line ? (line.length > 90 ? line.slice(0, 89) + "…" : line) + price : "";
 }
 
+/** Comment calls show which thread they read and its most substantial comment; others their top 2 results. */
+function samplesOf(items: unknown[]): string[] {
+  const first = (items[0] ?? {}) as Record<string, unknown>;
+  if (typeof first.thread === "string") {
+    const meaty = items.find((c) => String((c as Record<string, unknown>).text ?? "").length > 120);
+    return [`Thread: “${first.thread.slice(0, 80)}”`, meaty ? preview(meaty) : ""].filter(Boolean);
+  }
+  return items.slice(0, 2).map(preview).filter(Boolean);
+}
+
 const clip = (v: unknown, n: number) => {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   return s.length > n ? s.slice(0, n - 1) + "…" : s;
@@ -103,6 +113,7 @@ const rows = (o: Json, key = "rows") => (Array.isArray(o[key]) ? (o[key] as Json
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** Words that must appear in a listing's title for it to count as this product. */
+const BOT_TEXT = /I am a bot|performed automatically|^\W*welcome to r\//i;
 const STOP = new Set(["the", "and", "for", "with", "new", "a", "an", "of"]);
 function keyTokens(product: string): string[] {
   return product
@@ -198,6 +209,8 @@ export async function researchProduct(
           (o) =>
             rows(o)
               .filter((c) => typeof c.text === "string" && (c.text as string).length > 25)
+              // Moderator bots post the top "comment" in many subs; it is never an owner.
+              .filter((c) => !/automoderator/i.test(String(c.author ?? "")) && !BOT_TEXT.test(String(c.text)))
               .map((c) => ({
                 text: clipSentences(c.text, 360),
                 score: num(c.score) ?? 0,

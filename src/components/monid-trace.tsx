@@ -89,7 +89,7 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
           <span className="monid-trace__chips">
             {calls.map((call) => (
               <span key={call.source} className="monid-trace__chip" data-status={call.status} title={call.endpoint}>
-                {sourceIcon(call.source)} {call.status === "failed" ? "failed" : `${call.items} ${unitOf(call.source)}`}
+                {sourceIcon(call.source)} {call.status === "failed" ? (call.error?.includes("out of credit") ? "no credit" : "failed") : `${call.items} ${unitOf(call.source)}`}
               </span>
             ))}
           </span>
