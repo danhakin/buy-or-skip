@@ -326,9 +326,9 @@ strong {
 }
 
 /* Earlier rounds are history: only the latest screen takes new moves. */
-.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) .openui-button,
-.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) input,
-.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) textarea {
+.openui-agent-thread-messages > *:has(~ .screen-head) .openui-button,
+.openui-agent-thread-messages > *:has(~ .screen-head) input,
+.openui-agent-thread-messages > *:has(~ .screen-head) textarea {
   opacity: 0.45;
   pointer-events: none;
 }
@@ -379,3 +379,53 @@ strong {
   35% { content: "Checking it against what owners report…"; }
   70% { content: "Deciding if it moves the score…"; }
 }
+
+/* ===== Burn the chat: one screen at a time, no transcript, no chat chrome. ===== */
+/* No history sidebar: each verdict is its own page; "New verdict" starts the next one. */
+.openui-agent-sidebar-container { display: none !important; }
+/* Only the latest screen shows (its header and what follows); the step bar can bring back older ones. */
+.openui-agent-thread-messages:not(.viewing-past) > *:has(~ .screen-head) { display: none !important; }
+.openui-agent-thread-messages .screen-off { display: none !important; }
+.openui-agent-thread-messages > .screen-head { border-top: none; padding-top: 8px; }
+/* A new screen slides in instead of stacking under the last one. */
+.openui-agent-thread-messages > .screen-head:not(:has(~ .screen-head)),
+.openui-agent-thread-messages > .screen-head:not(:has(~ .screen-head)) ~ * {
+  animation: screen-in 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes screen-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .openui-agent-thread-messages > * { animation: none !important; }
+}
+/* No chat composer on result screens: you tap, or argue inside the screen. */
+.openui-agent-thread-chat-panel:has(.openui-agent-thread-messages > .screen-head) .openui-agent-composer-slot { display: none !important; }
+
+/* Step bar */
+.screen-nav { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; }
+.screen-nav__logo { width: 24px; height: 24px; border-radius: 6px; }
+.screen-nav__brand { font-weight: 650; font-size: 15px; white-space: nowrap; }
+.screen-nav__steps { display: flex; gap: 4px; list-style: none; margin: 0 0 0 8px; padding: 0; overflow-x: auto; min-width: 0; }
+.screen-nav__step {
+  all: unset; cursor: pointer; white-space: nowrap;
+  font-size: 13px; padding: 4px 10px; border-radius: 999px;
+  color: var(--openui-text-neutral-secondary, #6b7280);
+}
+.screen-nav__step:hover { background: rgba(0, 0, 0, 0.05); }
+.screen-nav__step[aria-current="step"] { background: #111; color: #fff; }
+.screen-nav__steps li + li::before { content: "›"; margin-right: 4px; color: #c4c4c4; }
+.screen-nav__steps li { display: flex; align-items: center; }
+.screen-nav__spacer { flex: 1; }
+.screen-nav__new {
+  all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  font-size: 13px; font-weight: 550; padding: 6px 12px; border-radius: 999px;
+  background: #111; color: #fff; white-space: nowrap;
+}
+.openui-agent-thread-header__start { flex: 1; min-width: 0; }
+.openui-agent-thread-header__center { display: none; }
+.openui-agent-thread-header { display: flex; align-items: center; gap: 8px; }
+/* Mobile: no sidebar to open; the header carries the step bar and the new-verdict button. */
+.openui-agent-mobile-header > button[aria-label="Open sidebar"] { display: none; }
+.openui-agent-mobile-header-logo-container { flex: 1; min-width: 0; overflow: hidden; }
+.screen-nav[data-compact] .screen-nav__steps { margin-left: 2px; }

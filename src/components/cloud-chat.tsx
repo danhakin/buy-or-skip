@@ -4,6 +4,7 @@ import { useScoreCountUp } from "./score-count-up";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { MonidAwareTimeline } from "@/components/monid-trace";
 import { ScreenHeader } from "@/components/screen-header";
+import { ScreenNav } from "@/components/screen-nav";
 import { DEFAULT_MODEL } from "@/lib/models";
 import { BRAND_LOGO, PROMPT_TEMPLATES, STARTERS } from "@/lib/starters";
 import { library, ThemeProvider } from "@openuidev/intelligent-ui-library";
@@ -54,12 +55,12 @@ export default function CloudChat() {
         <AgentInterface.SidebarFooter>
           <AgentInterface.ThemeModeToggle mode={mode} onModeChange={setPreference} />
         </AgentInterface.SidebarFooter>
-        <AgentInterface.MobileHeader agentName="Buy or Skip" />
+        <AgentInterface.MobileHeader agentName={<ScreenNav compact />} />
         <AgentInterface.ThreadHeader
           showChatTitle={false}
-          start={<span className="tagline">The AI that tries to talk you out of buying</span>}
+          start={<ScreenNav />}
         />
-        <AgentInterface.Composer placeholder="Name a product, or argue back…" />
+        <AgentInterface.Composer placeholder="What are you about to buy?" />
         <AgentInterface.Welcome
           image={{ url: BRAND_LOGO }}
           title="About to buy something?"

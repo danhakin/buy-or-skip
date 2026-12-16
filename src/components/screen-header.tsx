@@ -5,7 +5,7 @@ import type { UserMessageComponent } from "@openuidev/react-ui";
 import { ScanSearch, Swords } from "lucide-react";
 
 /** The text the person typed or tapped, without the form values OpenUI appends. */
-function textOf(content: unknown): string {
+export function textOf(content: unknown): string {
   if (typeof content === "string") {
     const parsed = parseMessage(content, { streaming: false }) as { content?: string };
     const text = (parsed.content ?? content).replace(/<context>[\s\S]*<\/context>\s*$/, "");
@@ -32,7 +32,7 @@ function typedValue(content: unknown): string | null {
   return best;
 }
 
-const PRODUCT_ASK = /^(should i (buy|get)|is (the|it)|compare|.+\bvs\.?\b|.+ worth (it|the money))/i;
+export const PRODUCT_ASK = /^(should i (buy|get)|is (the|it)|compare|.+\bvs\.?\b|.+ worth (it|the money))/i;
 
 /**
  * Burn the chat: the person's message is not a chat bubble but the header of the screen it opens.
