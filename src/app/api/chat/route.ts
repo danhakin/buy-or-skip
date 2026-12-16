@@ -77,8 +77,10 @@ export async function POST(req: Request) {
   }
 
   // When the model is down for the day, a first question about a saved product gets its saved screen.
-  const questionText = typeof question.content === "string" ? question.content : question.content.map((p) => (p.type === "text" ? p.text : "")).join(" ");
-  const saved = modelMessages.length === 1 ? savedScreenFor(questionText) : null;
+  const textOf = (m: (typeof modelMessages)[number]) =>
+    typeof m.content === "string" ? m.content : m.content.map((p) => ("text" in p ? p.text : "")).join(" ");
+  const userTexts = modelMessages.filter((m) => m.role === "user").map(textOf);
+  const saved = savedScreenFor(userTexts);
   const replaySaved = async () => {
     await storeTurn(threadId, [question!, { role: "assistant", content: saved!.text }]).catch(() => {});
     return replayScreenStream(saved!);
@@ -101,7 +103,7 @@ export async function POST(req: Request) {
       onEnd: async ({ responseMessages }) => {
         try {
           await storeTurn(threadId, [question, ...responseMessages]);
-          if (modelMessages.length === 1 && !useFallback) await captureScreen(questionText, responseMessages);
+          if (!useFallback) await captureScreen(userTexts, responseMessages);
         } catch (error) {
           console.error("Failed to save the turn to OpenUI Cloud:", error);
         }
