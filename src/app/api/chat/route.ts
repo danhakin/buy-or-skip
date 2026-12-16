@@ -89,9 +89,26 @@ export async function POST(req: Request) {
     // Show Gateway refusals in the chat, such as a paid model with no credits.
     stream: toUIMessageStream({
       stream: result.stream,
-      onError: (error) => (error instanceof Error ? error.message : String(error)),
+      onError: gatewayMessage,
     }),
   });
+}
+
+/** Gateway's own refusal text (it says which limit was hit and when it resets), else the error message. */
+function gatewayMessage(error: unknown): string {
+  const e = error as { data?: { message?: unknown }; responseBody?: unknown; message?: unknown; lastError?: unknown };
+  if (e?.lastError) return gatewayMessage(e.lastError);
+  if (typeof e?.data?.message === "string") return e.data.message;
+  if (typeof e?.responseBody === "string") {
+    try {
+      const body = JSON.parse(e.responseBody) as { message?: unknown; error?: { message?: unknown } };
+      const msg = body.message ?? body.error?.message;
+      if (typeof msg === "string") return msg;
+    } catch {
+      // not JSON; fall through
+    }
+  }
+  return error instanceof Error ? error.message : String(error);
 }
 
 function badRequest(message: string): Response {
