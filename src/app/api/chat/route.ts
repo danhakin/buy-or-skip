@@ -14,7 +14,7 @@ import { requiredEnv } from "@/lib/env";
 import { storeTurn } from "@/lib/history";
 import { resolveRequestedModel } from "@/lib/models";
 import { ownsThread } from "@/lib/openui";
-import { appTools } from "@/lib/tools";
+import { liveAllowed, toolsFor } from "@/lib/tools";
 
 // The generated spec carries the library and its prompt options; generateSystemPrompt takes them separately.
 const { promptOptions, ...library } = librarySpec;
@@ -31,10 +31,12 @@ export async function POST(req: Request) {
     messages,
     threadId,
     model: requestedModel,
+    live,
   } = (await req.json()) as {
     messages?: UIMessage[];
     threadId?: string;
     model?: unknown;
+    live?: unknown;
   };
 
   if (!Array.isArray(messages) || messages.length === 0) {
@@ -65,7 +67,7 @@ export async function POST(req: Request) {
     model: openai.chat(model),
     system: generateSystemPrompt({ cloud: true, library, promptOptions }),
     messages: modelMessages,
-    tools: appTools,
+    tools: toolsFor(liveAllowed(live)),
     stopWhen: stepCountIs(14),
     // Gateway already retries and falls back between providers; a refusal such as
     // "needs credits" should show at once, not after three slow retries.

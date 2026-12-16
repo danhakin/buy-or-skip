@@ -12,6 +12,7 @@ export const STARTERS = [
 ];
 
 // Fill-in-the-blank chips: pick a completion and the verdict screen starts at once.
+// Templates stick to products with saved Monid runs, so they work in the no-spend replay mode.
 export const PROMPT_TEMPLATES: PromptTemplate[] = [
   {
     displayText: "Should I buy…",
@@ -19,9 +20,9 @@ export const PROMPT_TEMPLATES: PromptTemplate[] = [
     icon: <ShoppingBag size={14} />,
     completions: [
       { displayText: "AirPods Pro 3", prompt: "Should I buy the AirPods Pro 3?" },
-      { displayText: "Meta Quest 3", prompt: "Should I buy the Meta Quest 3?" },
-      { displayText: "Roborock Q7 Max", prompt: "Should I buy the Roborock Q7 Max?" },
-      { displayText: "Ninja Creami", prompt: "Should I buy the Ninja Creami?" },
+      { displayText: "Nintendo Switch 2", prompt: "Should I buy the Nintendo Switch 2?" },
+      { displayText: "Steam Deck OLED", prompt: "Should I buy the Steam Deck OLED?" },
+      { displayText: "Kindle Paperwhite", prompt: "Should I buy the Kindle Paperwhite?" },
     ],
   },
   {
@@ -29,9 +30,8 @@ export const PROMPT_TEMPLATES: PromptTemplate[] = [
     prompt: "Compare ",
     icon: <GitCompareArrows size={14} />,
     completions: [
-      { displayText: "Sony WH-1000XM6 vs Bose QC Ultra", prompt: "Compare Sony WH-1000XM6 vs Bose QuietComfort Ultra" },
-      { displayText: "iPad Air vs Galaxy Tab S10", prompt: "Compare iPad Air vs Samsung Galaxy Tab S10" },
-      { displayText: "Kindle Paperwhite vs Kobo Clara", prompt: "Compare Kindle Paperwhite vs Kobo Clara BW" },
+      { displayText: "Steam Deck OLED vs Switch 2", prompt: "Compare Steam Deck OLED vs Nintendo Switch 2" },
+      { displayText: "AirPods Pro 3 vs Sony WH-1000XM6", prompt: "Compare AirPods Pro 3 vs Sony WH-1000XM6" },
     ],
   },
 ];

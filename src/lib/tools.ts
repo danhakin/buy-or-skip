@@ -1,7 +1,7 @@
 import { openui } from "@/lib/openui";
 import { compact, discover, inspect, MonidError, run } from "@/lib/monid";
 import { researchProduct, traceOf } from "@/lib/research";
-import { withReplayFallback } from "@/lib/snapshots";
+import { findSnapshot, replayOnly, savedProducts, withReplayFallback } from "@/lib/snapshots";
 import { tool } from "ai";
 import { z } from "zod";
 
@@ -10,8 +10,8 @@ function fail(error: unknown) {
   return JSON.stringify({ error: message });
 }
 
-export const appTools = {
-  research_product: tool({
+const researchTool = (live: boolean) =>
+  tool({
     description:
       "Research one product through Monid in a single call: Reddit owner posts and top comments, YouTube review videos, " +
       "store prices (Bing Shopping) and Amazon listings with ratings, all fetched in parallel. " +
@@ -24,6 +24,10 @@ export const appTools = {
     // Streams a live trace of the Monid calls (preliminary results the UI renders), then the full result.
     execute: async function* ({ product }, { abortSignal }) {
       const name = product.trim();
+      if (!live) {
+        yield* replaySaved(name, abortSignal);
+        return;
+      }
       const updates: string[] = [];
       let wake: (() => void) | null = null;
       const push = (calls: ReturnType<typeof traceOf>) => {
@@ -48,8 +52,10 @@ export const appTools = {
       await work;
       yield final;
     },
-  }),
+  });
 
+/** Live-only Monid follow-up tools; they spend credit, so replay mode leaves them out. */
+const liveMonidTools = {
   monid_discover: tool({
     description:
       "For follow-ups that research_product does not cover (used/refurbished listings, deals, news of a successor model, specs): find live data endpoints on Monid (Reddit, YouTube, Amazon, Google Shopping, web search and 2,000+ more). " +
@@ -115,8 +121,53 @@ export const appTools = {
       }
     },
   }),
-  // OpenUI Gateway web + image search (free monthly allowance): product photos and spec pages.
-  ...openui.search.tools(),
 } as const;
 
-export const appToolNames = new Set(Object.keys(appTools));
+/**
+ * Tools for one request. Live mode calls Monid for real; replay mode (the default, to spend
+ * nothing) plays back saved real runs and drops the follow-up tools that would spend credit.
+ */
+export function toolsFor(live: boolean) {
+  return {
+    research_product: researchTool(live),
+    ...(live ? liveMonidTools : {}),
+    // OpenUI Gateway web + image search (free monthly allowance): product photos and spec pages.
+    ...openui.search.tools(),
+  };
+}
+
+/** Live Monid calls when the server is set to live (MONID_LIVE=1), or for a request from a page opened with ?live=1 (for demo recording; MONID_LIVE_PARAM=0 turns that off). */
+export const liveAllowed = (requested: unknown) =>
+  !replayOnly || (requested === true && process.env.MONID_LIVE_PARAM !== "0");
+
+/**
+ * No-spend mode: plays back a saved real Monid run for this product, ticking each call in at its
+ * recorded time (capped), and says so. Products without a saved run get a "paused" result.
+ */
+async function* replaySaved(name: string, signal?: AbortSignal) {
+  const snap = findSnapshot(name);
+  if (!snap) {
+    yield JSON.stringify({
+      done: true,
+      product: name,
+      paused: true,
+      error: "Live Monid research is paused for this demo, and there is no saved run for this product.",
+      savedProducts: savedProducts(),
+    });
+    return;
+  }
+  const { capturedAt, ...data } = snap;
+  const calls = data.monid.calls;
+  const order = calls.map((c, i) => ({ i, at: Math.min(c.seconds, 4) * 1000 })).sort((a, b) => a.at - b.at);
+  const shown = calls.map((c) => ({ ...c, status: "running" as const }));
+  const started = Date.now();
+  yield JSON.stringify({ product: data.product, done: false, replay: true, monid: { calls: shown } });
+  for (const { i, at } of order) {
+    const wait = started + at - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    if (signal?.aborted) return;
+    shown[i] = { ...calls[i] } as (typeof shown)[number];
+    yield JSON.stringify({ product: data.product, done: false, replay: true, monid: { calls: shown } });
+  }
+  yield JSON.stringify({ done: true, ...data, replayedFrom: capturedAt, replay: true });
+}

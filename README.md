@@ -25,8 +25,10 @@ Live: https://buy-or-skip-hazel.vercel.app
   new verdict, the quotes that decided it, confetti if you win).
 - **Honest by construction.** Quotes must be word-for-word from fetched comments; prices, ratings and
   video ids come only from tool results; reused (cached) calls are labelled and cost nothing new.
-- **Demo-safe.** Results for six hero products are snapshotted (`scripts/snapshot.ts`) and replayed,
-  clearly labelled, only if live sources come back empty.
+- **Demo-safe, no surprise spend.** Real Monid runs for six products are saved (`scripts/snapshot.ts`).
+  By default the app replays them, labelled "Saved receipts · demo mode", and offers them for any other
+  product. Live Monid calls run when the server sets `MONID_LIVE=1`, or for a page opened with `?live=1`
+  (set `MONID_LIVE_PARAM=0` to disable that). Live runs fall back to the saved data, labelled, if sources fail.
 
 ```
 user ─▶ Next.js /api/chat ─▶ OpenUI Gateway (free Gemini, streams OpenUI Lang)

@@ -29,7 +29,8 @@ export default function CloudChat() {
     url: "/api/chat",
     streamAdapter: vercelAIAdapter(),
     messageFormat: vercelAIMessageFormat,
-    body: { model: DEFAULT_MODEL },
+    // ?live=1 asks for live Monid calls (demo recording); otherwise saved runs are replayed.
+    body: { model: DEFAULT_MODEL, live: typeof window !== "undefined" && new URLSearchParams(window.location.search).get("live") === "1" },
   });
 
   const storage = useOpenuiCloudStorage({

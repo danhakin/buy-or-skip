@@ -20,6 +20,9 @@ interface TraceResult {
   product?: string;
   done?: boolean;
   replayedFrom?: string;
+  replay?: boolean;
+  paused?: boolean;
+  savedProducts?: string[];
   pricesReplayedFrom?: string;
   error?: string;
   monid?: { calls?: TraceCall[]; totalSeconds?: number; totalCostUsd?: number; newCostUsd?: number; fromCache?: boolean };
@@ -68,20 +71,40 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
   const [open, setOpen] = useState(false);
   const expanded = running || open;
 
+  if (result?.paused) {
+    return (
+      <div className="monid-trace">
+        <div className="monid-trace__head">
+          <Zap size={14} className="monid-trace__zap" />
+          <span className="monid-trace__title">
+            No saved receipts for <b>{product}</b>
+          </span>
+          <span className="monid-trace__via">via Monid</span>
+        </div>
+        <div className="monid-trace__note">
+          Live Monid calls are paused in this demo. Saved receipts are ready for {result.savedProducts?.join(", ")}.
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="monid-trace" data-running={running || undefined} data-collapsed={!expanded || undefined}>
       <div className="monid-trace__head">
         <Zap size={14} className="monid-trace__zap" />
         <span className="monid-trace__title">
-          {running ? "Checking the receipts for" : "Receipts for"} <b>{product}</b>
+          {result?.replay ? (running ? "Replaying saved receipts for" : "Saved receipts for") : running ? "Checking the receipts for" : "Receipts for"}{" "}
+          <b>{product}</b>
         </span>
         <span className="monid-trace__via">via Monid</span>
         <span className="monid-trace__spacer" />
         <span className="monid-trace__meta">
           {finished}/{calls.length} calls
-          {result?.monid?.totalSeconds ? ` · ${result.monid.totalSeconds}s` : ""}
-          {total > 0 ? ` · ${money(total)}${running ? " so far" : ""}` : ""}
-          {reused > 0 && !running ? ` · ${reused === calls.length ? "all" : reused} reused, no new cost` : ""}
+          {result?.replay
+            ? " · saved run, no new cost"
+            : `${result?.monid?.totalSeconds ? ` · ${result.monid.totalSeconds}s` : ""}${total > 0 ? ` · ${money(total)}${running ? " so far" : ""}` : ""}${
+                reused > 0 && !running ? ` · ${reused === calls.length ? "all" : reused} reused, no new cost` : ""
+              }`}
         </span>
       </div>
       {!running && (
@@ -131,7 +154,9 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
       )}
       {result?.replayedFrom && (
         <div className="monid-trace__note">
-          Live sources came back empty, so this replays data fetched through Monid on{" "}
+          {result.replay
+            ? "Demo mode: these are real Monid results saved on "
+            : "Live sources came back empty, so this replays data fetched through Monid on "}
           {new Date(result.replayedFrom).toLocaleDateString()}.
         </div>
       )}
