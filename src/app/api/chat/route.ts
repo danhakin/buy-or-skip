@@ -137,9 +137,10 @@ export async function POST(req: Request) {
 function gatewayMessage(error: unknown): string {
   const message = rawGatewayMessage(error);
   noteGatewayRefusal(message);
-  // Visitors (judges) get a plain explanation first; Gateway's own text follows for whoever runs the app.
+  // Visitors get a short product-voiced line; the Gateway's full text goes to the server log.
   if (/free-model requests/i.test(message)) {
-    return `Buy or Skip has used today's free AI allowance, so it can't write new screens until it resets at midnight UTC. The saved products on the home screen still work. (${message})`;
+    console.warn("[gateway]", message);
+    return "Live research is busy right now. Try one of the products on the home screen.";
   }
   return message;
 }

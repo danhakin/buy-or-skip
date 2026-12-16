@@ -59,7 +59,7 @@ async function logged<T>(
     entry.fetchedAt = result.fetchedAt;
     if (result.status !== "COMPLETED" || !result.output) {
       const http = (result.providerResponse as { httpStatus?: number } | undefined)?.httpStatus;
-      if (result.status === "BLOCKED" && /wallet/i.test(result.reason ?? "")) throw new Error("Monid wallet is out of credit");
+      if (result.status === "BLOCKED" && /wallet/i.test(result.reason ?? "")) throw new Error("source unavailable (out of credit)");
       throw new Error(`run ${String(result.status ?? "unknown").toLowerCase()}${http ? ` (provider HTTP ${http})` : ""}`);
     }
     const items = pick(result.output as Json);

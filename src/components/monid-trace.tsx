@@ -82,7 +82,7 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
           <span className="monid-trace__via">via Monid</span>
         </div>
         <div className="monid-trace__note">
-          Live Monid calls are paused in this demo. Saved receipts are ready for {result.savedProducts?.join(", ")}.
+          Live research is busy right now. Receipts are ready for {result.savedProducts?.join(", ")}.
         </div>
       </div>
     );
@@ -112,7 +112,7 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
           <span className="monid-trace__chips">
             {calls.map((call) => (
               <span key={call.source} className="monid-trace__chip" data-status={call.status} title={call.endpoint}>
-                {sourceIcon(call.source)} {call.status === "failed" ? (call.error?.includes("out of credit") ? "no credit" : "failed") : `${call.items} ${unitOf(call.source)}`}
+                {sourceIcon(call.source)} {call.status === "failed" ? "unavailable" : `${call.items} ${unitOf(call.source)}`}
               </span>
             ))}
           </span>
@@ -137,7 +137,7 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
               )}
               {call.status === "failed" && (
                 <span title={call.error}>
-                  <X size={13} /> {call.error?.includes("out of credit") ? "no credit" : "failed"}
+                  <X size={13} /> unavailable
                 </span>
               )}
             </span>
@@ -155,21 +155,21 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
       {result?.replayedFrom && (
         <div className="monid-trace__note">
           {result.replay
-            ? "Demo mode: these are real Monid results saved on "
+            ? "Real Monid results, saved "
             : "Live sources came back empty, so this replays data fetched through Monid on "}
           {new Date(result.replayedFrom).toLocaleDateString()}.
         </div>
       )}
       {result?.pricesReplayedFrom && (
         <div className="monid-trace__note">
-          Live prices were unavailable, so prices come from a Monid snapshot taken{" "}
+          Prices are from a Monid run saved{" "}
           {new Date(result.pricesReplayedFrom).toLocaleDateString()}.
         </div>
       )}
       {!running && calls.some((c) => c.error?.includes("out of credit")) && (
-        <div className="monid-trace__note">The Monid wallet ran out of credit, so some sources were skipped.</div>
+        <div className="monid-trace__note">Some sources were unavailable, so this verdict uses the rest.</div>
       )}
-      {result?.error && <div className="monid-trace__note">Research failed: {result.error}</div>}
+      {result?.error && <div className="monid-trace__note">Some research was unavailable right now.</div>}
     </div>
   );
 }

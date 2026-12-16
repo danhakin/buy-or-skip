@@ -465,3 +465,12 @@ strong {
 :not(.openui-agent-conversation-starter-item-card__icon) > .starter-tile__img {
   width: 36px; height: 36px; object-fit: contain; background: #fff; border-radius: 8px;
 }
+
+/* Errors read as a calm note in the product's voice, not an alarm. */
+.openui-agent-thread-error .openui-callout-title { display: none; }
+.openui-agent-thread-error .openui-callout {
+  background: var(--openui-sunk-light, #f5f5f5) !important;
+  border-color: var(--openui-border-default, #e5e5e5) !important;
+  color: var(--openui-text-neutral-primary) !important;
+}
+.openui-agent-thread-error .openui-callout svg { display: none; }

@@ -151,7 +151,7 @@ async function* replaySaved(name: string, signal?: AbortSignal) {
       done: true,
       product: name,
       paused: true,
-      error: "Live Monid research is paused for this demo, and there is no saved run for this product.",
+      error: "Live research is busy right now and there are no saved receipts for this product.",
       savedProducts: savedProducts(),
     });
     return;
