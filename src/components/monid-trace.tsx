@@ -20,6 +20,7 @@ interface TraceResult {
   product?: string;
   done?: boolean;
   replayedFrom?: string;
+  pricesReplayedFrom?: string;
   error?: string;
   monid?: { calls?: TraceCall[]; totalSeconds?: number; totalCostUsd?: number; newCostUsd?: number; fromCache?: boolean };
 }
@@ -132,6 +133,12 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
         <div className="monid-trace__note">
           Live sources came back empty, so this replays data fetched through Monid on{" "}
           {new Date(result.replayedFrom).toLocaleDateString()}.
+        </div>
+      )}
+      {result?.pricesReplayedFrom && (
+        <div className="monid-trace__note">
+          Live prices were unavailable, so prices come from a Monid snapshot taken{" "}
+          {new Date(result.pricesReplayedFrom).toLocaleDateString()}.
         </div>
       )}
       {!running && calls.some((c) => c.error?.includes("out of credit")) && (

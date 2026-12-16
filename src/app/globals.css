@@ -326,8 +326,9 @@ strong {
 }
 
 /* Earlier rounds are history: only the latest screen takes new moves. */
-.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) form,
-.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) .openui-button-base {
+.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) .openui-button,
+.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) input,
+.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) textarea {
   opacity: 0.45;
   pointer-events: none;
 }

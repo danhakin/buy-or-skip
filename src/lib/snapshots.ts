@@ -16,7 +16,18 @@ export const snapshotKey = (product: string) => product.toLowerCase().replace(/[
 export function withReplayFallback(product: string, live: Research): Research & { replayedFrom?: string } {
   const liveIsEmpty = live.reddit.comments.length === 0 && live.offers.length === 0;
   const snapshot = byKey[snapshotKey(product)];
-  if (!liveIsEmpty || !snapshot) return live;
+  if (!snapshot) return live;
+  if (!liveIsEmpty) {
+    // Owners came back live but prices did not: fill only the prices, and say where they came from.
+    if (live.offers.length > 0 || snapshot.offers.length === 0) return live;
+    return {
+      ...live,
+      offers: snapshot.offers,
+      amazon: live.amazon.length ? live.amazon : snapshot.amazon,
+      productImage: live.productImage ?? snapshot.productImage,
+      pricesReplayedFrom: snapshot.capturedAt,
+    } as Research & { pricesReplayedFrom?: string };
+  }
   const { capturedAt, ...data } = snapshot;
   return {
     ...data,
