@@ -269,8 +269,7 @@ strong {
   font-size: 15px;
   color: var(--openui-text-neutral-secondary);
 }
-.openui-agent-thread-messages > :last-child.openui-agent-thread-message-assistant,
-.openui-agent-thread-messages > .openui-agent-thread-message-assistant:last-child {
+.openui-shell-thread-message-assistant:not(:has(~ .openui-shell-thread-message-assistant)) {
   min-height: calc(100dvh - 220px);
 }
 
@@ -327,8 +326,8 @@ strong {
 }
 
 /* Earlier rounds are history: only the latest screen takes new moves. */
-.openui-agent-thread-message-assistant:not(:last-child) form,
-.openui-agent-thread-message-assistant:not(:last-child) .openui-button-base {
+.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) form,
+.openui-shell-thread-message-assistant:has(~ .openui-shell-thread-message-assistant) .openui-button-base {
   opacity: 0.45;
   pointer-events: none;
 }
@@ -347,3 +346,16 @@ strong {
   text-overflow: ellipsis;
 }
 .monid-trace__sample > span::before { content: "↳ "; opacity: 0.6; }
+
+/* The score counts up when a verdict lands or moves, then settles with a small pop. */
+.score-counting { font-variant-numeric: tabular-nums; color: #7c3aed; }
+.score-counting, .score-landed { display: inline-block; }
+.score-landed { animation: score-pop 380ms ease-out; }
+@keyframes score-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .score-landed { animation: none; }
+}

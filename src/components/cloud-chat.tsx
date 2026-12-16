@@ -1,5 +1,6 @@
 "use client";
 
+import { useScoreCountUp } from "./score-count-up";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { MonidAwareTimeline } from "@/components/monid-trace";
 import { ScreenHeader } from "@/components/screen-header";
@@ -21,6 +22,7 @@ export default function CloudChat() {
   // remembers the choice.
   const { setPreference, mode } = useThemeModePreference();
   useWelcomePlaceholder("What are you about to buy?");
+  useScoreCountUp();
   // The route returns the AI SDK's native UIMessage stream, so the browser
   // decodes it with the SDK's own adapter and message format.
   const llm = fetchLLM({
