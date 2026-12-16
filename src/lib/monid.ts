@@ -117,6 +117,7 @@ export function run(
       status: runData.status,
       output,
       providerResponse: runData.providerResponse,
+      reason: typeof runData.reason === "string" ? runData.reason : undefined,
       cost: costOf(runData),
       ms: Date.now() - started,
       fetchedAt: started,

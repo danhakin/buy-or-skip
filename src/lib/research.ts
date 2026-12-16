@@ -59,6 +59,7 @@ async function logged<T>(
     entry.fetchedAt = result.fetchedAt;
     if (result.status !== "COMPLETED" || !result.output) {
       const http = (result.providerResponse as { httpStatus?: number } | undefined)?.httpStatus;
+      if (result.status === "BLOCKED" && /wallet/i.test(result.reason ?? "")) throw new Error("Monid wallet is out of credit");
       throw new Error(`run ${String(result.status ?? "unknown").toLowerCase()}${http ? ` (provider HTTP ${http})` : ""}`);
     }
     const items = pick(result.output as Json);
@@ -121,10 +122,15 @@ function matchScore(title: string, tokens: string[]): number {
   }
   return tokens.length ? hits / tokens.length : 0;
 }
+const ACCESSORY = /\b(case|cover|stand|skin|skins|charger|charging|cable|adapter|controller|mount|protector|replacement|compatible|sleeve|ear ?pads?|cushions?)\b/i;
 function matches(title: string, tokens: string[]): boolean {
-  // Allow one missing word (often the brand) on longer names; model numbers are checked in matchScore.
-  const slack = tokens.length >= 3 ? 1 : 0;
-  return matchScore(title, tokens) * tokens.length >= tokens.length - slack;
+  // Listings for add-ons name the product too ("Stand for PS5 Pro"); skip them unless asked for.
+  if (ACCESSORY.test(title) && !tokens.some((t) => ACCESSORY.test(t))) return false;
+  const score = matchScore(title, tokens) * tokens.length;
+  if (score >= tokens.length) return true;
+  // Allow only the first word (usually the brand) to be missing, on longer names:
+  // "WH-1000XM6 Wireless" still counts as Sony's, "NBA 2K27 - PlayStation 5" is not a PS5 Pro.
+  return tokens.length >= 3 && score >= tokens.length - 1 && matchScore(title, tokens.slice(1)) === 1;
 }
 
 /** Snapshot of the Monid calls so far, for the live trace in the UI. */
@@ -150,7 +156,9 @@ export async function researchProduct(
   const t0 = Date.now();
   const log: SourceLog[] = [];
   const update: Update = () => onUpdate?.(traceOf(log, t0));
-  const tokens = keyTokens(product);
+  // Stores and Reddit spell out short console names ("PS5 Pro" is listed as "PlayStation 5 Pro").
+  const query = product.replace(/\bps\s?([1-5])\b/gi, "PlayStation $1").replace(/\s+/g, " ").trim();
+  const tokens = keyTokens(query);
 
   const redditTask = (async () => {
     const posts = await logged(
@@ -159,7 +167,8 @@ export async function researchProduct(
       "Reddit posts",
       "crawl4ai",
       "/reddit/search",
-      { body: { query: product, limit: 12, details: true, sort: "relevance", t: "year", timeout: 25 } },
+      // "worth it" pulls the threads where owners argue about exactly this decision.
+      { body: { query: `${query} worth it`, limit: 12, details: true, sort: "relevance", t: "year", timeout: 25 } },
       (o) =>
         rows(o).map((p) => ({
           title: clip(p.title, 140),
@@ -235,7 +244,7 @@ export async function researchProduct(
     "Store prices",
     "serpapi",
     "/bing/shopping",
-    { queryParams: { q: product } },
+    { queryParams: { q: query } },
     (o) =>
       rows(o, "shopping_results")
         .filter((r) => num(r.extracted_price) !== null && matches(String(r.title ?? ""), tokens))
@@ -259,7 +268,7 @@ export async function researchProduct(
     "Amazon listings",
     "serpapi",
     "/amazon/search",
-    { queryParams: { k: product } },
+    { queryParams: { k: query } },
     (o) =>
       rows(o, "organic_results")
         .filter((r) => !r.sponsored && matches(String(r.title ?? ""), tokens))

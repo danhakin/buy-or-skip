@@ -113,7 +113,7 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
               )}
               {call.status === "failed" && (
                 <span title={call.error}>
-                  <X size={13} /> failed
+                  <X size={13} /> {call.error?.includes("out of credit") ? "no credit" : "failed"}
                 </span>
               )}
             </span>
@@ -133,6 +133,9 @@ function MonidTrace({ activity }: { activity: ToolActivity }) {
           Live sources came back empty, so this replays data fetched through Monid on{" "}
           {new Date(result.replayedFrom).toLocaleDateString()}.
         </div>
+      )}
+      {!running && calls.some((c) => c.error?.includes("out of credit")) && (
+        <div className="monid-trace__note">The Monid wallet ran out of credit, so some sources were skipped.</div>
       )}
       {result?.error && <div className="monid-trace__note">Research failed: {result.error}</div>}
     </div>
