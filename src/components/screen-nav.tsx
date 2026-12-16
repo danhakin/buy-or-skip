@@ -45,12 +45,11 @@ export function ScreenNav({ compact = false }: { compact?: boolean }) {
   const messages = useThread((s) => s.messages);
   const switchToNewThread = useThreadList((s) => s.switchToNewThread);
   const steps = useMemo(() => stepsOf(messages as { role: string; content?: unknown }[]), [messages]);
-  const [viewing, setViewing] = useState<number | null>(null);
-
-  // A new screen always brings you back to the latest one.
-  useEffect(() => {
-    setViewing(null);
-  }, [steps.length]);
+  // Which past screen is open, remembered with the screen count it was picked at:
+  // a new screen always brings you back to the latest one.
+  const [picked, setPicked] = useState<{ index: number; of: number } | null>(null);
+  const viewing = picked && picked.of === steps.length ? picked.index : null;
+  const setViewing = (index: number | null) => setPicked(index === null ? null : { index, of: steps.length });
   useEffect(() => {
     showScreen(viewing);
   }, [viewing, messages]);
